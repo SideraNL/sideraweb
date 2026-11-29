@@ -1,21 +1,5 @@
 [
   {
-    "idPgt": "1350",
-    "luogo": "MALGRATE",
-    "data": "28/11/2026",
-    "titolo": "TERAPIE ADIUVANTI E NEOADIUVANTI",
-    "backend": "hostinger",
-    "orari": [
-      {
-        "giorno": "1",
-        "data": "28/11/2026",
-        "ora_in": "09:00",
-        "ora_out": "13:30",
-        "pause": []
-      }
-    ]
-  },
-  {
     "idPgt": "1359",
     "luogo": "BARI",
     "data": "04/12/2026",
