@@ -38,7 +38,7 @@
     <div class="text-center mb-4">
       <img src="https://i.ibb.co/XxFJ4bjn/logo-Sidera1280.png" style="max-width:200px">
       <h4 class="mt-3 text-secondary">Portale Test ECM</h4>
-      <span class="badge-ver">v4.1</span>
+      <span class="badge-ver">v4.2</span>
     </div>
     <div id="global-msg" class="alert-custom"></div>
     <div id="loading" class="text-center hidden"><div class="spinner text-primary"></div><p>Caricamento...</p></div>
@@ -82,11 +82,14 @@
     <div id="view-cs" class="hidden">
       <div class="header-box"><strong>Provider:</strong> Sidera (ID 84) | <strong>Corso:</strong> <span class="hd-corso"></span></div>
       <h5 id="cs-main-title" class="text-success border-bottom pb-2"></h5>
+      <!-- v417.2 — intestazione della scheda AGENAS 07/2021: provider, ID, titolo, data, ID evento, edizione -->
+      <div id="cs-scheda-hd" class="small mb-2" style="line-height:1.6"></div>
       <div id="cs-intro" class="text-center mb-3 small text-muted">Questionario anonimo</div>
       <h6 id="cs-sec-title" class="text-secondary"></h6>
       <div id="cs-q-box"></div>
-      <div id="cs-sponsor-box" class="mt-3 hidden p-3 bg-light border"><label class="text-danger fw-bold">Specificare (obbligatorio):</label><textarea id="cs-sponsor-note" class="form-control"></textarea></div>
-      <div id="cs-disclaimer" class="legal-note hidden">Se lo ritiene opportuno segnali ad ecmfeedback@agenas.it</div>
+      <div id="cs-sponsor-nota" class="small text-muted hidden">* In caso di risposte di influenza “più che rilevante” o “molto rilevante” indicare qualche esempio.</div>
+      <div id="cs-sponsor-box" class="mt-3 hidden p-3 bg-light border"><label class="text-danger fw-bold">Indicare qualche esempio (obbligatorio):</label><textarea id="cs-sponsor-note" class="form-control"></textarea></div>
+      <div id="cs-disclaimer" class="legal-note hidden"></div>
       <div class="d-flex justify-content-between mt-3">
         <button id="cs-btn-back" onclick="handleCsBack()" class="btn btn-outline-secondary" style="display:none">Indietro</button>
         <div></div>
@@ -178,21 +181,59 @@ let META = {}, APP = {}, USER_EMAIL = '';
 let csSection = 0, csQIdx = 0, csAnswers = [];
 let tIdx = 0, tAnswers = [], timerInterval = null;
 
-// ── CS DOMANDE (hardcoded AGENAS) ──
-const csQ1 = [
-  {t:"1. Come valuta la rilevanza degli argomenti trattati rispetto alle sue necessit\u00e0 di aggiornamento?", o:["5 - Molto rilevante","4 - Pi\u00f9 che rilevante","3 - Rilevante","2 - Poco rilevante","1 - Non rilevante"]},
-  {t:"2. Come valuta la qualit\u00e0 educativa del programma ECM?", o:["5 - Eccellente","4 - Buono","3 - Sufficiente","2 - Parziale","1 - Insufficiente"]},
-  {t:"3. Come valuta l\u2019utilit\u00e0 di questo evento per la sua formazione/aggiornamento?", o:["5 - Molto utile","4 - Pi\u00f9 che utile","3 - Utile","2 - Poco utile","1 - Insufficiente"]},
-  {t:"4. Il tempo dedicato ad acquisire le informazioni rispetto alle ore previste \u00e8 stato:", o:["Molto superiore","Poco superiore","Uguale al previsto","Poco inferiore","Molto inferiore"]},
-  {t:"SPONSOR", o:["Nessuna influenza","Influenza poco rilevante","Influenza rilevante","Influenza pi\u00f9 che rilevante*","Influenza molto rilevante*"]}
-];
-const csQ2 = [
-  {t:"1 - Quale \u00e8 il motivo principale per cui frequenta un corso di formazione?", o:["Esigenze professionali","Obblighi normativi","Altri motivi"]},
-  {t:"2 - Per quale area desidera formazione?", o:["Tecnico professionale e clinica","Gestionale ed economica","Relazionale e giuridica"]},
-  {t:"3 - Come considera nel complesso il tempo impiegato per ogni sessione?", o:["Adeguato e ben gestito","Adeguato","Inadeguato"]},
-  {t:"4 - Come valuta nel complesso l\u2019iniziativa formativa?", o:["Ottimo","Buono","Sufficiente","Mediocre","Insoddisfacente"]},
-  {t:"5 - Come valuta la docenza?", o:["Ottimo","Buono","Sufficiente","Mediocre","Insoddisfacente"]}
-];
+// ── CS: scheda di valutazione AGENAS (modello 07/2021) ──
+// v417.2 (Nicola 01/12/2026) — «secondo il modello standard, senza alterarne il contenuto»
+// (Manuale nazionale 4.11). Due schede: FAD / BLENDED con FAD = 5 domande; RESIDENZIALE /
+// SUL CAMPO / BLENDED senza FAD = 4, senza la domanda sul tempo, con lo sponsor al n. 4.
+// Testi e ordine delle risposte (crescente, 1->5) come nel modello. I value restano quelli
+// di sempre (submit_cs.php toglie il prefisso «N - », MedFIND conta per voce) e cosi' le
+// posizioni in csAnswers: 0-2 domande 1-3, 3 tempo (vuota per i RES), 4 sponsor,
+// 5 esempi sullo sponsor, 6-10 valutazione Sidera.
+function _csIsRes() { return String(META.modalita || '').toUpperCase() === 'RES'; }
+function _csOpz(vals) { return vals.map(v => Array.isArray(v) ? {v: v[0], l: v[1]} : {v: v, l: v}); }
+function _csQ1() {
+  const res = _csIsRes();
+  const ore = META.ore ? ' (' + META.ore + (String(META.ore) === '1' ? ' ora' : ' ore') + ')' : ' (__ ore)';
+  const q = [
+    {pos: 0, t: "Come valuta la rilevanza degli argomenti trattati rispetto alle sue necessit\u00e0 di aggiornamento?",
+     o: _csOpz(["1 - Non rilevante", "2 - Poco rilevante", "3 - Rilevante", "4 - Pi\u00f9 che rilevante", "5 - Molto rilevante"])},
+    {pos: 1, t: res ? "Come valuta la qualit\u00e0 educativa di questo programma ECM?" : "Come valuta la qualit\u00e0 educativa del programma ECM?",
+     o: _csOpz(["1 - Insufficiente", "2 - Parziale", "3 - Sufficiente", "4 - Buono", "5 - Eccellente"])},
+    {pos: 2, t: "Come valuta l\u2019utilit\u00e0 di questo evento per la sua formazione/aggiornamento?",
+     o: _csOpz(["1 - Insufficiente", "2 - Poco utile", "3 - Utile", "4 - Pi\u00f9 che utile", "5 - Molto utile"])}
+  ];
+  if (!res) q.push({pos: 3, t: "Il tempo che ha dedicato ad acquisire le informazioni contenute nel programma FAD rispetto alle ore previste \u00e8 stato:",
+     o: _csOpz(["Molto inferiore", "Poco inferiore", ["Uguale al previsto", "Uguale al previsto" + ore], "Poco superiore", "Molto superiore"])});
+  q.push({pos: 4, sponsor: true, t: "",
+     o: _csOpz(["Nessuna influenza", "Influenza poco rilevante", "Influenza rilevante", "Influenza pi\u00f9 che rilevante*", "Influenza molto rilevante*"])});
+  return q;
+}
+function _csQ2() {
+  return [
+    {t:"Quale \u00e8 il motivo principale per cui frequenta un corso di formazione?", o:["Esigenze professionali","Obblighi normativi","Altri motivi"]},
+    {t:"Per quale area desidera formazione?", o:["Tecnico professionale e clinica","Gestionale ed economica","Relazionale e giuridica"]},
+    {t:"Come considera nel complesso il tempo impiegato per ogni sessione?", o:["Adeguato e ben gestito","Adeguato","Inadeguato"]},
+    {t:"Come valuta nel complesso l\u2019iniziativa formativa?", o:["Ottimo","Buono","Sufficiente","Mediocre","Insoddisfacente"]},
+    {t:"Come valuta la docenza?", o:["Ottimo","Buono","Sufficiente","Mediocre","Insoddisfacente"]}
+  ].map((q, i) => ({pos: 6 + i, t: q.t, o: _csOpz(q.o)}));
+}
+function _csEsc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+// «preparato con il supporto di A (e di B, C)»; senza sponsor la domanda resta (da compilare comunque)
+function _csSponsorTesto() {
+  const sp = String(META.sponsor || '').split(/[|,;]/).map(x => x.trim()).filter(Boolean);
+  if (!sp.length) return '<strong>nessuno sponsor</strong>';
+  let t = '<strong>' + _csEsc(sp[0]) + '</strong>';
+  if (sp.length > 1) t += ' (e di ' + sp.slice(1).map(x => '<strong>' + _csEsc(x) + '</strong>').join(', ') + ')';
+  return t;
+}
+function _csSchedaHd() {
+  const data = (META.dataIN || '') + (META.dataFIN && META.dataFIN !== META.dataIN ? ' - ' + META.dataFIN : '');
+  return '<strong>Nome del Provider:</strong> Sidera S.r.l. &nbsp; <strong>ID</strong> 84<br>' +
+         '<strong>Titolo dell\u2019evento:</strong> ' + _csEsc(META.titolo) + '<br>' +
+         '<strong>Data:</strong> ' + _csEsc(data) + ' &nbsp; <strong>ID Evento:</strong> ' + _csEsc(META.necm) +
+         ' &nbsp; <strong>Edizione:</strong> ' + _csEsc(META.edizione || '1');
+}
+let csList = [];
 
 // ── UTILITY ──
 function showMsg(msg, type) {
@@ -408,45 +449,68 @@ async function submitRicadute() {
 }
 
 // ── CS ──
-function openCs() { showView('cs'); csSection = 0; csQIdx = 0; csAnswers = []; renderCsQ(); }
+function openCs() { showView('cs'); csSection = 0; csQIdx = 0; csAnswers = new Array(11).fill(''); csList = _csQ1(); renderCsQ(); }
 function renderCsQ() {
-  const q = csSection === 0 ? csQ1[csQIdx] : csQ2[csQIdx];
-  document.getElementById('cs-main-title').innerText = csSection === 0 ? 'Valutazione Ministeriale ECM' : 'Valutazione Sidera';
-  document.getElementById('cs-sec-title').innerText = 'Domanda ' + (csQIdx+1) + '/5';
-  let txt = q.t;
-  if (txt === 'SPONSOR') txt = '5. Questo programma ECM \u00e8 stato preparato con il supporto di <strong>' + (META.sponsor || 'N/A') + '</strong>.<br>Ritiene che ci siano riferimenti non equilibrati per influenza dello sponsor?<br><span style="font-weight:normal;font-size:.9rem">(da compilare anche in assenza di sponsor)</span>';
-  document.getElementById('cs-q-box').innerHTML = '<div class="question-text">' + txt + '</div>' + q.o.map((o,i) => '<input type="radio" name="csans" value="'+o+'" id="cso'+i+'" class="option-input" style="display:none" onchange="document.getElementById(\'cs-btn-next\').disabled=false;_csSponsorCheck(this)"><label for="cso'+i+'" class="option-label">'+o+'</label>').join('');
+  const q = csList[csQIdx], n = csQIdx + 1, ecm = csSection === 0;
+  document.getElementById('cs-main-title').innerText = ecm
+    ? (_csIsRes() ? 'Scheda di valutazione evento formazione RESIDENZIALE / SUL CAMPO / BLENDED (senza FAD)'
+                  : 'Scheda di valutazione evento FAD / BLENDED (con FAD)')
+    : 'Valutazione Sidera';
+  const hd = document.getElementById('cs-scheda-hd');
+  hd.innerHTML = ecm ? _csSchedaHd() : ''; hd.classList.toggle('hidden', !ecm);
+  document.getElementById('cs-sec-title').innerText = 'Domanda ' + n + '/' + csList.length;
+  const txt = q.sponsor
+    ? n + '. Questo programma ECM \u00e8 stato preparato con il supporto di ' + _csSponsorTesto() + '.<br>' +
+      'Ritiene che nel programma ci siano riferimenti, indicazioni e/o informazioni non equilibrate o non corrette per influenza dello sponsor o altri interessi commerciali?<br>' +
+      '<span style="font-weight:normal;font-size:.9rem">(da compilare anche in assenza di sponsor)</span>'
+    : n + (ecm ? '. ' : ' - ') + q.t;
+  document.getElementById('cs-q-box').innerHTML = '<div class="question-text">' + txt + '</div>' + q.o.map((o,i) => '<input type="radio" name="csans" value="'+_csEsc(o.v)+'" id="cso'+i+'" class="option-input" style="display:none" onchange="document.getElementById(\'cs-btn-next\').disabled=false;_csSponsorCheck(this)"><label for="cso'+i+'" class="option-label">'+_csEsc(o.l)+'</label>').join('');
   document.getElementById('cs-sponsor-box').classList.add('hidden');
   document.getElementById('cs-sponsor-note').value = '';
-  document.getElementById('cs-disclaimer').classList.toggle('hidden', !(csSection===0 && csQIdx===4));
+  document.getElementById('cs-sponsor-nota').classList.toggle('hidden', !q.sponsor);
+  const disc = document.getElementById('cs-disclaimer');
+  disc.innerText = q.sponsor ? 'Se lo ritiene opportuno potr\u00e0 segnalare il contenuto della presente scheda, evidenziando eventuali anomalie, con particolare riferimento al punto ' + n + ', utilizzando l\u2019indirizzo e-mail ecmfeedback@agenas.it o, in alternativa, il portale myECM tramite il quale \u00e8 possibile procedere alla compilazione online della scheda.' : '';
+  disc.classList.toggle('hidden', !q.sponsor);
   const btn = document.getElementById('cs-btn-next'); btn.disabled = true;
-  btn.innerText = (csSection===1 && csQIdx===4) ? 'INVIA TUTTO' : 'Avanti';
-  document.getElementById('cs-btn-back').style.display = (csSection===0 && csQIdx===0) ? 'none' : '';
+  // tornando indietro la risposta gia' data resta selezionata (e la nota sullo sponsor)
+  const gia = csAnswers[q.pos];
+  if (gia) {
+    const r = [...document.querySelectorAll('#cs-q-box input[name="csans"]')].find(x => x.value === gia);
+    if (r) {
+      r.checked = true; btn.disabled = false;
+      if (q.sponsor && gia.includes('*')) {
+        document.getElementById('cs-sponsor-box').classList.remove('hidden');
+        document.getElementById('cs-sponsor-note').value = csAnswers[5] || '';
+      }
+    }
+  }
+  btn.innerText = (!ecm && csQIdx === csList.length - 1) ? 'INVIA TUTTO' : 'Avanti';
+  document.getElementById('cs-btn-back').style.display = (ecm && csQIdx === 0) ? 'none' : '';
 }
-function _csSponsorCheck(rad) { if(csSection===0 && csQIdx===4) document.getElementById('cs-sponsor-box').classList.toggle('hidden', !rad.value.includes('*')); }
+function _csSponsorCheck(rad) { if (csList[csQIdx] && csList[csQIdx].sponsor) document.getElementById('cs-sponsor-box').classList.toggle('hidden', !rad.value.includes('*')); }
 function handleCsBack() {
-  if (csQIdx > 0) { csQIdx--; csAnswers.pop(); if (csSection===0 && csQIdx===4) csAnswers.pop(); }
-  else if (csSection === 1) { csSection = 0; csQIdx = 4; csAnswers.pop(); csAnswers.pop(); }
+  if (csQIdx > 0) csQIdx--;
+  else if (csSection === 1) { csSection = 0; csList = _csQ1(); csQIdx = csList.length - 1; }
   else { showView('dashboard'); renderDashboard(); return; }
   renderCsQ();
 }
 function handleCsNext() {
   const sel = document.querySelector('input[name="csans"]:checked');
   if (!sel) { showMsg('Rispondi', 'err'); return; }
-  if (csSection===0 && csQIdx===4) {
+  const q = csList[csQIdx];
+  // per posizione: tornare indietro e rispondere di nuovo sovrascrive, non accoda
+  if (q.sponsor) {
     let note = '';
     if (!document.getElementById('cs-sponsor-box').classList.contains('hidden')) {
       note = document.getElementById('cs-sponsor-note').value.trim();
-      if (!note) { showMsg('Specificare obbligatorio!', 'err'); return; }
+      if (!note) { showMsg('Indicare qualche esempio: \u00e8 obbligatorio.', 'err'); return; }
     }
-    csAnswers.length = 4; csAnswers.push(sel.value); csAnswers.push(note);
+    csAnswers[4] = sel.value; csAnswers[5] = note;
   } else {
-    // per posizione, non in coda: un nuovo INVIA dopo un errore non ripete l'ultima risposta
-    csAnswers.length = csSection === 0 ? csQIdx : 6 + csQIdx;
-    csAnswers.push(sel.value);
+    csAnswers[q.pos] = sel.value;
   }
-  if (csQIdx < 4) { csQIdx++; renderCsQ(); }
-  else if (csSection === 0) { csSection = 1; csQIdx = 0; showMsg('Parte 1 completata. Proseguiamo.', 'ok'); renderCsQ(); }
+  if (csQIdx < csList.length - 1) { csQIdx++; renderCsQ(); }
+  else if (csSection === 0) { csSection = 1; csQIdx = 0; csList = _csQ2(); showMsg('Parte 1 completata. Proseguiamo.', 'ok'); renderCsQ(); }
   else submitCs();
 }
 async function submitCs() {
