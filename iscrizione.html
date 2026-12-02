@@ -701,17 +701,16 @@
       <div class="chk-row" id="row-f-reclutato">
         <input type="radio" name="f-reclutamento" id="f-reclutato" value="RECLUTATO" onchange="onReclutamentoChange()">
         <label for="f-reclutato">RECLUTATO</label>
-        <span id="hint-no-sponsor" style="display:none;font-size:.78rem;color:#c62828;margin-left:10px">⚠️ Opzione non disponibile: il corso non ha sponsor configurati</span>
       </div>
 
       <!-- Sponsor — visibile solo se RECLUTATO -->
       <div id="blk-sponsor-reclutato" style="display:none;margin:4px 0 14px 0;padding:12px 14px;background:#fff8e1;border:1px solid #ffe082;border-radius:8px">
-        <label class="f-label" style="color:#e65100">Sponsor di riferimento *</label>
-        <div style="font-size:.78rem;color:#666;margin-bottom:8px">Seleziona lo sponsor che ti ha reclutato per questo corso</div>
-        <select id="f-sponsor" class="form-select" onchange="updateAvantiBtnA()">
+        <label class="f-label" style="color:#e65100">Azienda che ti ha reclutato *</label>
+        <div style="font-size:.78rem;color:#666;margin-bottom:8px">Seleziona l'azienda che sostiene la tua partecipazione a questo corso; se non è in elenco scegli «Altra azienda» e scrivi il nome</div>
+        <select id="f-sponsor" class="form-select" onchange="onSponsorChange()">
           <option value="">— Seleziona lo sponsor —</option>
         </select>
-        <div id="blk-no-sponsor" style="display:none;font-size:.8rem;color:#c62828;margin-top:6px">⚠️ Il corso non ha sponsor configurati. Se sei stato reclutato, contatta <a href="mailto:direzione@sideraweb.it">direzione@sideraweb.it</a>.</div>
+        <input type="text" id="f-sponsor-altra" class="form-control" maxlength="100" autocomplete="off" placeholder="Nome dell'azienda" aria-label="Nome dell'azienda" style="display:none;margin-top:8px" oninput="updateAvantiBtnA()">
       </div>
 
       <!-- 3. Informativa ECM -->
@@ -2134,26 +2133,15 @@ function goFromProf() {
       o.value = s; o.textContent = s;
       selSpon.appendChild(o);
     });
-    document.getElementById('blk-no-sponsor').style.display = cfgSponsor.length === 0 ? 'block' : 'none';
-
-    // Se il corso non ha sponsor configurati, disabilita l'opzione RECLUTATO
-    const radioRec   = document.getElementById('f-reclutato');
-    const labelRec   = document.querySelector('label[for="f-reclutato"]');
-    const hintNoSpon = document.getElementById('hint-no-sponsor');
-    if (cfgSponsor.length === 0) {
-      radioRec.disabled = true;
-      radioRec.checked  = false;
-      if (labelRec) { labelRec.style.opacity = '0.5'; labelRec.style.textDecoration = 'line-through'; }
-      if (hintNoSpon) hintNoSpon.style.display = 'inline';
-    } else {
-      radioRec.disabled = false;
-      if (labelRec) { labelRec.style.opacity = ''; labelRec.style.textDecoration = ''; }
-      if (hintNoSpon) hintNoSpon.style.display = 'none';
-    }
+    // La dichiarazione vale anche per gli eventi senza sponsor (Manuale del professionista 1.8)
+    const oAltra = document.createElement('option');
+    oAltra.value = SPONSOR_ALTRA; oAltra.textContent = 'Altra azienda (scrivi il nome)';
+    selSpon.appendChild(oAltra);
   }
   document.getElementById('blk-sponsor-reclutato').style.display = 'none';
   const selSponReset = document.getElementById('f-sponsor');
   if (selSponReset) selSponReset.value = '';
+  onSponsorChange();
 
   // Reset dei bottoni Avanti / Conferma
   updateAvantiBtnA();
@@ -2182,7 +2170,25 @@ function onReclutamentoChange() {
     const selSpon = document.getElementById('f-sponsor');
     if (selSpon) selSpon.value = '';
   }
+  onSponsorChange();
+}
+
+// «Altra azienda»: campo libero, ripulito coi caratteri ammessi dal tracciato AGENAS.
+const SPONSOR_ALTRA = '__ALTRA__';
+function onSponsorChange() {
+  const campo = document.getElementById('f-sponsor-altra');
+  const altra = document.getElementById('f-sponsor').value === SPONSOR_ALTRA;
+  campo.style.display = altra ? 'block' : 'none';
+  if (!altra) campo.value = '';
   updateAvantiBtnA();
+}
+function sponsorReclutato() {
+  const v = (document.getElementById('f-sponsor').value || '').trim();
+  if (v !== SPONSOR_ALTRA) return v;
+  const t = document.getElementById('f-sponsor-altra').value
+    .replace(/&/g, ' e ').replace(/’/g, "'").replace(/([àèéìòùÀÈÉÌÒÙ])/g, "$1'")
+    .normalize('NFD').replace(/[^0-9A-Za-z ',;\-.()]/g, '').replace(/ +/g, ' ').trim().toUpperCase().slice(0, 100);
+  return /[A-Z].*[A-Z]/.test(t) ? t : '';
 }
 
 // Avanti dallo Step A (Consensi ECM) allo Step B (Privacy + Conferma).
@@ -2197,12 +2203,9 @@ function goFromConsensiA() {
     showMsg('msg-consensi-a', 'Indica se sei reclutato o meno.', 'err'); return;
   }
   if (rec.value === 'RECLUTATO') {
-    const sp = (document.getElementById('f-sponsor').value || '').trim();
+    const sp = sponsorReclutato();
     if (!sp) {
-      const msg = cfgSponsor.length === 0
-        ? 'Il corso non ha sponsor configurati: non puoi dichiarare RECLUTATO. Contatta direzione@sideraweb.it.'
-        : 'Seleziona lo sponsor di riferimento.';
-      showMsg('msg-consensi-a', msg, 'err'); return;
+      showMsg('msg-consensi-a', 'Indica l\'azienda che ti ha reclutato.', 'err'); return;
     }
   }
   if (!document.getElementById('f-informativa-ecm').checked) {
@@ -2228,7 +2231,7 @@ function updateAvantiBtnA() {
   if (!rec) {
     ok = false;
   } else if (rec.value === 'RECLUTATO') {
-    const sponsor = (document.getElementById('f-sponsor').value || '').trim();
+    const sponsor = sponsorReclutato();
     if (!sponsor) ok = false;
   }
   btn.disabled = !ok;
@@ -2331,12 +2334,9 @@ async function doSubmit(btn) {
     }
     reclutamento = rec.value;
     if (reclutamento === 'RECLUTATO') {
-      const sponsor = (document.getElementById('f-sponsor').value || '').trim();
+      const sponsor = sponsorReclutato();
       if (!sponsor) {
-        const msg = cfgSponsor.length === 0
-          ? 'Il corso non ha sponsor configurati: non puoi dichiarare RECLUTATO. Contatta direzione@sideraweb.it.'
-          : 'Se sei reclutato devi selezionare lo sponsor di riferimento.';
-        showMsg('msg-submit', msg, 'err'); return;
+        showMsg('msg-submit', 'Se sei reclutato devi indicare l\'azienda.', 'err'); return;
       }
     }
   }
@@ -2379,7 +2379,7 @@ async function doSubmit(btn) {
     formData.Occupazione        = document.getElementById('f-occupazione').value;
     // Se NON RECLUTATO → sponsor vuoto; se RECLUTATO → sponsor dal prof step
     formData.Sponsor            = reclutamento === 'RECLUTATO'
-      ? (document.getElementById('f-sponsor').value || '')
+      ? sponsorReclutato()
       : '';
     formData.DichiarazioneInvito= reclutamento;
     formData.ConsensoECM        = 'Sì';
