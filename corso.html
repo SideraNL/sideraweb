@@ -197,6 +197,14 @@
             }).join('') + '</div>' +
             '<p class="box-note">' + (ammessi ? 'Aperto anche a chi partecipa senza necessità di crediti ECM' : 'Riservato ai professionisti che partecipano per l\'accreditamento ECM') + '</p></div>';
         }
+        // Dati ECM (Manuale 4.6-4.7): solo per i corsi che li hanno nel catalogo
+        if (c.obiettivo || c.respSci) {
+          var voce = function (t, v) { return v ? '<div><div class="prof">' + t + '</div><div class="prof-list">' + S.esc(v) + '</div></div>' : ''; };
+          h += '<div class="card"><h2>Dati ECM</h2><div style="display:flex;flex-direction:column;gap:14px">' +
+            voce(/,/.test(c.respSci || '') ? 'Responsabili scientifici' : 'Responsabile scientifico', c.respSci) +
+            voce('Obiettivo formativo', c.obiettivo) +
+            voce('Provider', 'Sidera s.r.l., provider ECM n. 84') + '</div></div>';
+        }
         var loghi = Array.isArray(c.sponsorLogos) ? c.sponsorLogos.filter(Boolean) : [];
         if (loghi.length) {
           h += '<div class="card"><p class="muted" style="margin:0 0 14px;font-size:14px">Con la sponsorizzazione non condizionante di:</p><div class="sponsor-logos">' +
