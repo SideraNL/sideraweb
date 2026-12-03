@@ -228,7 +228,8 @@ function _csSponsorTesto() {
 }
 function _csSchedaHd() {
   const data = (META.dataIN || '') + (META.dataFIN && META.dataFIN !== META.dataIN ? ' - ' + META.dataFIN : '');
-  return '<strong>Nome del Provider:</strong> Sidera S.r.l. &nbsp; <strong>ID</strong> 84<br>' +
+  return '<strong>Ente accreditante:</strong> Commissione Nazionale per la Formazione Continua – AGENAS<br>' +
+         '<strong>Nome del Provider:</strong> Sidera S.r.l. &nbsp; <strong>ID</strong> 84<br>' +
          '<strong>Titolo dell\u2019evento:</strong> ' + _csEsc(META.titolo) + '<br>' +
          '<strong>Data:</strong> ' + _csEsc(data) + ' &nbsp; <strong>ID Evento:</strong> ' + _csEsc(META.necm) +
          ' &nbsp; <strong>Edizione:</strong> ' + _csEsc(META.edizione || '1');
