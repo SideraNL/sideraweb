@@ -815,8 +815,8 @@
     <!-- ── SUCCESSO ───────────────────────────────────────────────────────── -->
     <div id="s-success" class="step">
       <div style="text-align:center;padding:30px 10px">
-        <div style="font-size:3.5rem">✅</div>
-        <h3 style="color:#0f5132;margin:14px 0 8px">Iscrizione Completata!</h3>
+        <div id="s-success-icon" style="font-size:3.5rem">✅</div>
+        <h3 id="s-success-h3" style="color:#0f5132;margin:14px 0 8px">Iscrizione Completata!</h3>
         <p id="s-success-msg" style="color:#444;font-size:.9rem"></p>
         <div style="background:#d1e7dd;border:1px solid #badbcc;border-radius:8px;padding:14px;font-size:.85rem;color:#0f5132;margin-top:16px;text-align:left">
           📧 Riceverai una <strong>email di conferma</strong> con il riepilogo dell'iscrizione.<br>
@@ -2411,9 +2411,20 @@ async function doSubmit(btn) {
     }
     if (d.ok) {
       const ev = d.eventData || {};
-      document.getElementById('s-success-msg').innerHTML =
-        'Iscrizione di <strong>' + cognome + ' ' + nome + '</strong> al corso <em>' +
-        (ev.titolo || idPgt) + '</em> registrata con successo.';
+      document.getElementById('s-success-msg').innerHTML = d.riserva
+        // Iscrizione ECM oltre il N° PAX dell'evento (RES): registrata con riserva.
+        ? 'Iscrizione di <strong>' + cognome + ' ' + nome + '</strong> al corso <em>' +
+          (ev.titolo || idPgt) + '</em> registrata <strong>con riserva</strong>: i posti con crediti ECM ' +
+          'sono al completo. L’iscrizione sarà confermata solo se si libera un posto: in quel caso riceverai ' +
+          'una nuova email di conferma.'
+        : 'Iscrizione di <strong>' + cognome + ' ' + nome + '</strong> al corso <em>' +
+          (ev.titolo || idPgt) + '</em> registrata con successo.';
+      if (d.riserva) {
+        document.getElementById('s-success-icon').textContent = '⏳';
+        const _h3 = document.getElementById('s-success-h3');
+        _h3.textContent = 'Iscrizione con riserva';
+        _h3.style.color = '#b45309';
+      }
       showStep('s-success');
       // Invito App Sidera Corsi: solo sui nuovi eventi Hostinger (non sui Google legacy).
       if (BACKEND === 'hostinger') {
