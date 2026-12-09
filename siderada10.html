@@ -339,7 +339,7 @@
         <span class="material-icons" style="vertical-align:middle;font-size:18px">login</span>
         Accedi
       </button>
-      <div class="login-ver">Scanner Presenze ECM — v3.5</div>
+      <div class="login-ver">Scanner Presenze ECM — v3.6</div>
     </div>
   </div>
 
@@ -348,7 +348,7 @@
     <img src="img/sidera_logo.jpg" alt="Sidera" style="border-radius:6px" onerror="this.style.display='none'">
     <div style="flex:1">
       <div class="title">SideraDA10</div>
-      <div class="ver">Scanner Presenze ECM — v3.5</div>
+      <div class="ver">Scanner Presenze ECM — v3.6</div>
     </div>
     <button class="logout-btn" onclick="logout()" title="Esci" id="btn-logout" style="display:none">
       <span class="material-icons">logout</span>
@@ -1228,8 +1228,11 @@ function _calcolaPresenzePax(scans) {
         }
       }
     });
-    // Arrotondamento per eccesso (Nicola 09/12/2026): 89,1% diventa 90%.
-    result[p.cf] = mr ? 'MR' : Math.min(100, Math.ceil((totalNet / plannedTotal) * 100 - 1e-9));
+    // Percentuale troncata, come MedFIND; unica eccezione (Nicola 09/12/2026): da 89,0 a
+    // 89,99% diventa 90%. Nessun altro arrotondamento.
+    const raw = (totalNet / plannedTotal) * 100;
+    const pctTr = Math.min(100, Math.floor(raw + 1e-9));
+    result[p.cf] = mr ? 'MR' : (pctTr === 89 ? 90 : pctTr);
   });
   return result;
 }
