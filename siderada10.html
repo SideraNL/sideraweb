@@ -338,7 +338,7 @@
         <span class="material-icons" style="vertical-align:middle;font-size:18px">login</span>
         Accedi
       </button>
-      <div class="login-ver">Scanner Presenze ECM — v3.3</div>
+      <div class="login-ver">Scanner Presenze ECM — v3.4</div>
     </div>
   </div>
 
@@ -347,7 +347,7 @@
     <img src="img/sidera_logo.jpg" alt="Sidera" style="border-radius:6px" onerror="this.style.display='none'">
     <div style="flex:1">
       <div class="title">SideraDA10</div>
-      <div class="ver">Scanner Presenze ECM — v3.3</div>
+      <div class="ver">Scanner Presenze ECM — v3.4</div>
     </div>
     <button class="logout-btn" onclick="logout()" title="Esci" id="btn-logout" style="display:none">
       <span class="material-icons">logout</span>
@@ -1186,28 +1186,44 @@ function _calcolaPresenzePax(scans) {
   paxList.forEach(p => {
     const days = byDay[p.cf] || {};
     if (!Object.keys(days).length) { result[p.cf] = null; return; }
+    // v3.4 (09/12/2026) — stesso conteggio di MedFIND (deski.py api_presenze): ogni IN
+    // si chiude col primo OUT successivo, il tempo fuori fra un'uscita e un rientro non
+    // conta; un IN senza OUT vale fino a ora solo oggi a evento in corso, altrimenti e'
+    // mancata rilevazione (zero minuti). Coppie tagliate all'orario dell'evento, pause tolte.
     let totalNet = 0;
     Object.keys(days).forEach(dateStr => {
       const di = dayInfo[dateStr];
       if (!di) return;
-      const ins  = days[dateStr].filter(s => s.tipo === 'IN').sort((a,b) => a.time - b.time);
-      const outs = days[dateStr].filter(s => s.tipo === 'OUT').sort((a,b) => a.time - b.time);
-      if (!ins.length) return;
+      const sc = days[dateStr].slice().sort((a,b) => a.time - b.time);
       const isToday = dateStr === today;
-      const realOut = (isToday && ins.length > outs.length) ? nowMin
-        : (outs.length ? outs[outs.length - 1].time : di.oOut);
-      const ecmIn = Math.max(ins[0].time, di.oIn);
-      const ecmOut = Math.min(realOut, di.oOut);
-      if (ecmOut <= ecmIn) return;
-      let pov = 0;
-      (di.pause || []).forEach(pa => {
-        const pIn = _parseHhmm(pa['in']), pOut = _parseHhmm(pa.out);
-        const ovS = Math.max(ecmIn, pIn), ovE = Math.min(ecmOut, pOut);
-        if (ovE > ovS) pov += ovE - ovS;
-      });
-      totalNet += Math.max(0, (ecmOut - ecmIn) - pov);
+      const coppia = (tIn, tOut) => {
+        const ecmIn = Math.max(tIn, di.oIn);
+        const ecmOut = Math.min(tOut, di.oOut);
+        if (ecmOut <= ecmIn) return 0;
+        let pov = 0;
+        (di.pause || []).forEach(pa => {
+          const pIn = _parseHhmm(pa['in']), pOut = _parseHhmm(pa.out);
+          const ovS = Math.max(ecmIn, pIn), ovE = Math.min(ecmOut, pOut);
+          if (ovE > ovS) pov += ovE - ovS;
+        });
+        return Math.max(0, (ecmOut - ecmIn) - pov);
+      };
+      let i = 0;
+      while (i < sc.length) {
+        if (sc[i].tipo !== 'IN') { i++; continue; }
+        let j = i + 1;
+        while (j < sc.length && sc[j].tipo !== 'OUT') j++;
+        if (j < sc.length) {
+          totalNet += coppia(sc[i].time, sc[j].time);
+          i = j + 1;
+        } else {
+          if (isToday && nowMin < di.oOut) totalNet += coppia(sc[i].time, nowMin);
+          i++;
+        }
+      }
     });
-    result[p.cf] = Math.min(100, Math.round((totalNet / plannedTotal) * 100));
+    // Arrotondamento per eccesso (Nicola 09/12/2026): 89,1% diventa 90%.
+    result[p.cf] = Math.min(100, Math.ceil((totalNet / plannedTotal) * 100 - 1e-9));
   });
   return result;
 }
