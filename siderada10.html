@@ -251,6 +251,7 @@
     .pax-pct.ok  { background: var(--success); }
     .pax-pct.no  { background: var(--error); }
     .pax-pct.abs { background: #bdbdbd; }
+    .pax-pct.mr  { background: #ef6c00; }
 
     /* --- Login overlay --- */
     .login-overlay {
@@ -338,7 +339,7 @@
         <span class="material-icons" style="vertical-align:middle;font-size:18px">login</span>
         Accedi
       </button>
-      <div class="login-ver">Scanner Presenze ECM — v3.4</div>
+      <div class="login-ver">Scanner Presenze ECM — v3.5</div>
     </div>
   </div>
 
@@ -347,7 +348,7 @@
     <img src="img/sidera_logo.jpg" alt="Sidera" style="border-radius:6px" onerror="this.style.display='none'">
     <div style="flex:1">
       <div class="title">SideraDA10</div>
-      <div class="ver">Scanner Presenze ECM — v3.4</div>
+      <div class="ver">Scanner Presenze ECM — v3.5</div>
     </div>
     <button class="logout-btn" onclick="logout()" title="Esci" id="btn-logout" style="display:none">
       <span class="material-icons">logout</span>
@@ -1099,6 +1100,8 @@ function renderPaxList(pctMap) {
       const pct = pctMap[p.cf];
       if (pct === null || pct === undefined) {
         badge = '<span class="pax-pct abs">0%</span>';
+      } else if (pct === 'MR') {
+        badge = '<span class="pax-pct mr" title="Mancata rilevazione: manca un ingresso o un’uscita (controllare il foglio firme)">MR</span>';
       } else {
         badge = '<span class="pax-pct ' + (pct >= 90 ? 'ok' : 'no') + '">' + pct + '%</span>';
       }
@@ -1189,8 +1192,10 @@ function _calcolaPresenzePax(scans) {
     // v3.4 (09/12/2026) — stesso conteggio di MedFIND (deski.py api_presenze): ogni IN
     // si chiude col primo OUT successivo, il tempo fuori fra un'uscita e un rientro non
     // conta; un IN senza OUT vale fino a ora solo oggi a evento in corso, altrimenti e'
-    // mancata rilevazione (zero minuti). Coppie tagliate all'orario dell'evento, pause tolte.
+    // mancata rilevazione: badge «MR» (v3.5 — spesso il foglio firme la risolve, Nicola
+    // 09/12/2026). Coppie tagliate all'orario dell'evento, pause tolte.
     let totalNet = 0;
+    let mr = false;
     Object.keys(days).forEach(dateStr => {
       const di = dayInfo[dateStr];
       if (!di) return;
@@ -1210,7 +1215,7 @@ function _calcolaPresenzePax(scans) {
       };
       let i = 0;
       while (i < sc.length) {
-        if (sc[i].tipo !== 'IN') { i++; continue; }
+        if (sc[i].tipo !== 'IN') { mr = true; i++; continue; }   // OUT senza IN
         let j = i + 1;
         while (j < sc.length && sc[j].tipo !== 'OUT') j++;
         if (j < sc.length) {
@@ -1218,12 +1223,13 @@ function _calcolaPresenzePax(scans) {
           i = j + 1;
         } else {
           if (isToday && nowMin < di.oOut) totalNet += coppia(sc[i].time, nowMin);
+          else mr = true;                                          // IN senza OUT
           i++;
         }
       }
     });
     // Arrotondamento per eccesso (Nicola 09/12/2026): 89,1% diventa 90%.
-    result[p.cf] = Math.min(100, Math.ceil((totalNet / plannedTotal) * 100 - 1e-9));
+    result[p.cf] = mr ? 'MR' : Math.min(100, Math.ceil((totalNet / plannedTotal) * 100 - 1e-9));
   });
   return result;
 }
