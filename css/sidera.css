@@ -315,6 +315,17 @@ h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
 .cs-vgrid h3 { font-size: 22px; font-weight: 600; }
 .cs-vgrid p { margin: 12px 0 0; font-size: 17px; line-height: 1.6; color: var(--text); }
 
+/* Certificazione ISO 9001 (Chi siamo). Logo ITALCERT su fondo bianco, piu' piccolo del logo Sidera. */
+.cs-cert { background: var(--ground); }
+.cs-cert .wrap { padding-top: 72px; padding-bottom: 80px; }
+.cs-cert h2 { font-size: 32px; font-weight: 600; }
+.cs-cert-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; margin-top: 32px; align-items: start; }
+.cs-cert-body img { width: 220px; height: auto; background: #fff; padding: 10px; border-radius: 6px; border: 1px solid var(--line); }
+.cs-cert-body p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--text); max-width: 70ch; }
+.cs-cert-links { margin-top: 20px !important; }
+.cs-cert-links small { color: var(--muted); font-size: 14px; }
+@media (max-width: 860px) { .cs-cert-body { grid-template-columns: 1fr; gap: 24px; } }
+
 @media (max-width: 860px) {
   .cs-intro { grid-template-columns: 1fr; gap: 40px; padding-top: 56px; padding-bottom: 56px; }
   .cs-intro h2 { font-size: 32px; }
