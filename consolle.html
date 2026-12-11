@@ -264,7 +264,14 @@ function _csQ2() {
 }
 // v430.7 — dataIN arriva ISO (2027-02-12) e dataFIN gg/mm/aaaa: stesso formato, e una
 // data sola se coincidono (prima: «2027-02-12 - 12/02/2027»)
-function _csGgMm(v) { const m = String(v || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(v || '').trim(); }
+// Date dell'evento sempre in gg/mm/aaaa, qualunque formato arrivi (ISO, d/m/aaaa, con l'ora):
+// cosi' un evento di un giorno non mostra due volte la stessa data e uno di piu' giorni mostra «dal - al».
+function _csGgMm(v) {
+  const t = String(v || '').trim(), p2 = x => String(x).padStart(2, '0');
+  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return p2(m[3]) + '/' + p2(m[2]) + '/' + m[1];
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return p2(m[1]) + '/' + p2(m[2]) + '/' + m[3];
+  return t;
+}
 function _csDataEvento() { const a = _csGgMm(META.dataIN), b = _csGgMm(META.dataFIN); return a + (b && b !== a ? ' - ' + b : ''); }
 function _csEsc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 // «preparato con il supporto di A (e di B, C)»; senza sponsor la domanda resta (da compilare comunque)
