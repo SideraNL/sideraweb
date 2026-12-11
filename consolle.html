@@ -658,7 +658,11 @@ async function submitCs() {
   loading(true); showView('loading');
   try {
     const r = await gasPost('submitCs', {corso, email: USER_EMAIL, answers: csAnswers});
-    loading(false); APP.status.csDone = true;
+    loading(false);
+    // v430.7 — prima si dichiarava «CS Completata» anche quando il server rifiutava
+    // (risposte incomplete, termini scaduti, sessione non valida, gia' compilata)
+    if (!r || r.ok === false) { showMsg((r && r.error) || 'Invio non riuscito: riprova.', 'err'); showView('cs'); return; }
+    APP.status.csDone = true;
     document.getElementById('view-end').innerHTML = '<h2 class="text-success mt-4">CS Completata!</h2><div class="lead my-3">Grazie! Ora puoi fare il Test.</div><button class="btn btn-outline-primary mt-3" onclick="showView(\'dashboard\');renderDashboard()">Torna alla Dashboard</button>';
     showView('end');
   } catch(e) { loading(false); showMsg('Errore: ' + e.message, 'err'); showView('cs'); }
