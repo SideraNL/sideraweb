@@ -261,6 +261,10 @@ function _csQ2() {
     {t:"Come valuta la docenza?", o:["Ottimo","Buono","Sufficiente","Mediocre","Insoddisfacente"]}
   ].map((q, i) => ({pos: 6 + i, t: q.t, o: _csOpz(q.o)}));
 }
+// v430.7 — dataIN arriva ISO (2027-02-12) e dataFIN gg/mm/aaaa: stesso formato, e una
+// data sola se coincidono (prima: «2027-02-12 - 12/02/2027»)
+function _csGgMm(v) { const m = String(v || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(v || '').trim(); }
+function _csDataEvento() { const a = _csGgMm(META.dataIN), b = _csGgMm(META.dataFIN); return a + (b && b !== a ? ' - ' + b : ''); }
 function _csEsc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 // «preparato con il supporto di A (e di B, C)»; senza sponsor la domanda resta (da compilare comunque)
 function _csSponsorTesto() {
@@ -271,7 +275,7 @@ function _csSponsorTesto() {
   return t;
 }
 function _csSchedaHd() {
-  const data = (META.dataIN || '') + (META.dataFIN && META.dataFIN !== META.dataIN ? ' - ' + META.dataFIN : '');
+  const data = _csDataEvento();
   return '<strong>Ente accreditante:</strong> Commissione Nazionale per la Formazione Continua – AGENAS<br>' +
          '<strong>Nome del Provider:</strong> Sidera S.r.l. &nbsp; <strong>ID</strong> 84<br>' +
          '<strong>Titolo dell\u2019evento:</strong> ' + _csEsc(META.titolo) + '<br>' +
@@ -520,7 +524,7 @@ function _cs27Domande() {
 }
 function openCs27() {
   const res = _csIsRes();
-  const data = (META.dataIN || '') + (META.dataFIN && META.dataFIN !== META.dataIN ? ' - ' + META.dataFIN : '');
+  const data = _csDataEvento();
   document.getElementById('cs27-titolo').innerText =
     'Scheda di valutazione della qualità percepita evento ' + (res ? 'RES/FSC' : 'FAD');
   document.getElementById('cs27-righe').innerHTML =
