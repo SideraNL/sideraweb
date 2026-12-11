@@ -507,10 +507,13 @@ async function submitRicadute() {
 
 // ── CS ECM 2027 (v430.7) ──
 // Testi copiati dai «Modelli schede qualità percepita» allegati alla PEC AGENAS
-// dell'11/12/2026: RES/FSC e FAD, 11 domande, scala 1-4. Posizioni inviate (13):
-// 0-9 voci '1'..'4', 10 'Sì'/'No', 11 spiegazione (solo con Sì), 12 osservazioni.
-// Il modello lo decide il server (META.csModello, dalla data di inizio dell'evento).
-function _cs27Domande() {
+// dell'11/12/2026. Il modello lo decide il server (META.csModello): '2027' RES/FSC e FAD
+// (10 voci), v430.9 '2027B' BLENDED (11 voci) e '2027S' SIMULAZIONE (9 voci, senza
+// osservazioni), scelti dalla modalità BLE/SIM di GPUBBLICO. Posizioni inviate, per N voci:
+// 0..N-1 voci '1'..'4', N 'Sì'/'No', N+1 spiegazione (solo con Sì), N+2 osservazioni
+// (sempre vuote nella SIMULAZIONE). Stessa specifica in MedFIND blueprints/cs_modelli.py e
+// hostinger_backend/lib/helpers.php: scripts/check_cs_opzioni.py controlla che coincidano.
+function _cs27DomandeResFad() {
   const res = _csIsRes();
   return [
     ["Come valuta la qualità formativa complessiva dell’evento ECM?", "1 = insufficiente – 4 = ottima"],
@@ -530,46 +533,81 @@ function _cs27Domande() {
          : "Come valuta l’accessibilità complessiva dell’evento? <i>(possibile fruizione attraverso screen reader, presenza di sottotitoli, audiodescrizioni, ecc.)</i>", "1 = non accessibile – 4 = pienamente accessibile"]
   ];
 }
+const CS27_BLE = [
+    ["Come valuta la qualità formativa complessiva dell’evento ECM?", "1 = insufficiente – 4 = ottima"],
+    ["Quanto ritiene rilevante il programma dell’evento rispetto ai suoi bisogni formativi e alla sua pratica professionale?", "1 = per nulla rilevante – 4 = molto rilevante"],
+    ["Come valuta la coerenza degli obiettivi formativi rispetto ai contenuti e alle attività dell’evento?", "1 = per nulla coerenti – 4 = molto coerenti"],
+    ["Come valuta la scelta delle diverse tipologie formative utilizzate durante l’evento?", "1 = per nulla adeguate – 4 = pienamente adeguate"],
+    ["Quanto le attività proposte hanno favorito il suo coinvolgimento attivo durante l’evento?", "1 = per nulla – 4 = molto"],
+    ["Quanto le tecnologie e le metodologie didattiche proposte hanno favorito il suo coinvolgimento attivo durante l’evento?", "1 = per nulla – 4 = molto"],
+    ["Come valuta la competenza dei docenti/relatori/tutor coinvolti nell’evento?", "1 = insufficiente – 4 = ottima"],
+    ["Come valuta la chiarezza espositiva dei docenti/relatori/tutor coinvolti nell’evento?", "1 = insufficiente – 4 = ottima"],
+    ["Come valuta l’organizzazione complessiva dell’evento ECM? <i>(tempi, durata, logistica, gestione delle attività, supporto tecnico, adeguatezza della tecnologia utilizzata)</i>", "1 = del tutto inadeguata – 4 = pienamente adeguata"],
+    ["Come valuta la qualità e l’utilità della bibliografia e/o delle fonti scientifiche messe a disposizione durante l’evento?", "1 = insufficiente / inadeguata – 4 = completa e molto utile"],
+    ["Come valuta l’accessibilità complessiva dell’evento? <i>(spazi, materiali, comunicazione, eventuali esigenze specifiche, possibile fruizione attraverso screen reader, presenza di sottotitoli, audiodescrizioni, ecc)</i>", "1 = non accessibile – 4 = pienamente accessibile"]
+];
+const CS27_SIM = [
+    ["Come valuta la qualità formativa complessiva dell’evento?", "1 = insufficiente – 4 = ottima"],
+    ["Quanto ritiene rilevante il programma dell’evento rispetto ai suoi bisogni formativi e al suo ruolo professionale?", "1 = per nulla rilevante – 4 = molto rilevante"],
+    ["Come valuta la coerenza degli obiettivi formativi rispetto ai contenuti e alle attività dell’evento?", "1 = per nulla coerenti – 4 = molto coerenti"],
+    ["Quanto l’attività di simulazione ha favorito il suo coinvolgimento attivo durante l’evento?", "1 = per nulla – 4 = moltissimo"],
+    ["Come valuta il realismo dello scenario simulato rispetto alla pratica clinica o professionale reale?", "1 = per nulla realistico – 4 = molto realistico"],
+    ["Come valuta la qualità e l’adeguatezza delle attrezzature, degli strumenti e dell’ambiente utilizzati per la simulazione?", "1 = del tutto inadeguati – 4 = pienamente adeguati"],
+    ["Come valuta la competenza e la capacità di facilitazione dei tutor coinvolti nell’attività di simulazione?", "1 = insufficiente – 4 = ottima"],
+    ["Come valuta la qualità, l’utilità della bibliografia e/o delle fonti scientifiche messe a disposizione durante l’evento?", "1 = insufficiente / inadeguata – 4 = completa e molto utile"],
+    ["Come valuta l’accessibilità complessiva dell’evento? <i>(spazi, materiali, comunicazione, eventuali esigenze specifiche)</i>", "1 = non accessibile – 4 = pienamente accessibile"]
+];
+function _cs27Modello() { return String(META.csModello || '2027'); }
+function _cs27Domande() {
+  const m = _cs27Modello();
+  return m === '2027B' ? CS27_BLE : m === '2027S' ? CS27_SIM : _cs27DomandeResFad();
+}
+function _cs27Oss() { return _cs27Modello() !== '2027S'; }   // la SIMULAZIONE non ha osservazioni
+// Passi: 0..N-1 voci, N influenze commerciali (+ spiegazione), N+1 osservazioni se previste.
+let cs27Idx = 0, CS27_N = 10, CS27_PASSI = 12;
 function openCs27() {
-  const res = _csIsRes();
+  const m = _cs27Modello();
   const data = _csDataEvento();
+  const dom = _cs27Domande();
+  CS27_N = dom.length; CS27_PASSI = CS27_N + 1 + (_cs27Oss() ? 1 : 0);
+  const N = CS27_N;
   document.getElementById('cs27-titolo').innerText =
-    'Scheda di valutazione della qualità percepita evento ' + (res ? 'RES/FSC' : 'FAD');
+    'Scheda di valutazione della qualità percepita evento ' +
+    (m === '2027B' ? 'BLENDED' : m === '2027S' ? 'in SIMULAZIONE' : (_csIsRes() ? 'RES/FSC' : 'FAD'));
   document.getElementById('cs27-righe').innerHTML =
     '<div><b>Denominazione provider:</b> <span class="v">SIDERA S.R.L.</span> <b>ID Provider:</b> <span class="v">84</span></div>' +
     '<div><b>Titolo dell’evento:</b> <span class="v">' + _csEsc(META.titolo) + '</span></div>' +
     '<div><b>Data:</b> <span class="v">' + _csEsc(data) + '</span> <b>ID Evento:</b> <span class="v">' + _csEsc(META.necm) +
     '</span> <b>Edizione:</b> <span class="v">' + _csEsc(META.edizione || '1') + '</span></div>';
   let h = '';
-  _cs27Domande().forEach(([t, leg], i) => {
+  dom.forEach(([t, leg], i) => {
     h += '<div class="cs27-q" id="cs27-q' + i + '"><div class="cs27-testo">' + (i + 1) + '. ' + t + '</div>' +
          '<div class="cs27-leg">(' + leg + ')</div><div class="cs27-scala">' +
          [1, 2, 3, 4].map(v => '<label><input type="radio" name="cs27_' + i + '" value="' + v + '" onchange="this.closest(\'.cs27-q\').classList.remove(\'manca\');cs27Aggiorna()"><span>' + v + '</span></label>').join('') +
          '</div></div>';
   });
-  h += '<div class="cs27-q" id="cs27-q10"><div class="cs27-testo">11. Ha percepito influenze di interessi commerciali nei contenuti dell’evento?</div>' +
+  h += '<div class="cs27-q" id="cs27-q' + N + '"><div class="cs27-testo">' + (N + 1) + '. Ha percepito influenze di interessi commerciali nei contenuti dell’evento?</div>' +
        '<div class="cs27-leg">(da compilare anche in assenza di sponsor)</div>' +
-       '<div class="cs27-sino"><label><input type="radio" name="cs27_10" value="Sì" onchange="cs27SiNo()"> Sì</label>' +
-       '<label><input type="radio" name="cs27_10" value="No" onchange="cs27SiNo()"> No</label></div>' +
+       '<div class="cs27-sino"><label><input type="radio" name="cs27_sino" value="Sì" onchange="cs27SiNo()"> Sì</label>' +
+       '<label><input type="radio" name="cs27_sino" value="No" onchange="cs27SiNo()"> No</label></div>' +
        '<div id="cs27-spieg-box" class="mt-2 hidden"><label class="small fw-bold text-danger">* In caso di risposta “Sì”, indicare brevemente in che modo tali influenze si siano manifestate:</label>' +
-       '<textarea id="cs27-spieg" class="form-control" rows="3" maxlength="4000" oninput="cs27Aggiorna()"></textarea></div></div>' +
-       '<div class="cs27-q" id="cs27-q11"><div class="cs27-testo">Osservazioni e suggerimenti <span class="fw-normal">(facoltativo)</span></div>' +
-       '<textarea id="cs27-oss" class="form-control mt-2" rows="3" maxlength="4000"></textarea></div>';
+       '<textarea id="cs27-spieg" class="form-control" rows="3" maxlength="4000" oninput="cs27Aggiorna()"></textarea></div></div>';
+  if (_cs27Oss()) {
+    h += '<div class="cs27-q" id="cs27-q' + (N + 1) + '"><div class="cs27-testo">Osservazioni e suggerimenti <span class="fw-normal">(facoltativo)</span></div>' +
+         '<textarea id="cs27-oss" class="form-control mt-2" rows="3" maxlength="4000"></textarea></div>';
+  }
   document.getElementById('cs27-domande').innerHTML = h;
   document.getElementById('cs27-avviso').innerText =
-    'Ove il professionista ravvisi anomalie, con particolare riferimento al punto 11, può trasmettere il contenuto della presente scheda all’Ente accreditante, tramite l’indirizzo di posta elettronica ecmfeedback@agenas.it.';
+    'Ove il professionista ravvisi anomalie, con particolare riferimento al punto ' + (N + 1) + ', può trasmettere il contenuto della presente scheda all’Ente accreditante, tramite l’indirizzo di posta elettronica ecmfeedback@agenas.it.';
   cs27Idx = 0; cs27Mostra();
   showView('cs27'); window.scrollTo(0, 0);
 }
-// Una domanda alla volta sotto l'intestazione fissa (Nicola, 11/12/2026): 0-9 scala,
-// 10 influenze commerciali (+ spiegazione se Sì), 11 osservazioni facoltative e INVIA.
-// Avanti si accende solo a domanda risposta.
-let cs27Idx = 0;
-const CS27_PASSI = 12;
+// Una domanda alla volta sotto l'intestazione fissa (Nicola, 11/12/2026). Avanti si accende
+// solo a domanda risposta; all'ultimo passo diventa INVIA e compare l'avviso AGENAS.
 function cs27Risposto(i) {
-  if (i <= 9) return !!document.querySelector('input[name="cs27_' + i + '"]:checked');
-  if (i === 10) {
-    const v = (document.querySelector('input[name="cs27_10"]:checked') || {}).value;
+  if (i < CS27_N) return !!document.querySelector('input[name="cs27_' + i + '"]:checked');
+  if (i === CS27_N) {
+    const v = (document.querySelector('input[name="cs27_sino"]:checked') || {}).value;
     return v === 'No' || (v === 'Sì' && !!document.getElementById('cs27-spieg').value.trim());
   }
   return true;
@@ -578,7 +616,7 @@ function cs27Aggiorna() { document.getElementById('cs27-invia').disabled = !cs27
 function cs27Mostra() {
   document.querySelectorAll('#cs27-domande .cs27-q').forEach((e, i) => e.classList.toggle('hidden', i !== cs27Idx));
   const ultimo = cs27Idx === CS27_PASSI - 1;
-  document.getElementById('cs27-passo').innerText = ultimo ? 'Ultimo passo' : 'Domanda ' + (cs27Idx + 1) + ' di 11';
+  document.getElementById('cs27-passo').innerText = cs27Idx > CS27_N ? 'Ultimo passo' : 'Domanda ' + (cs27Idx + 1) + ' di ' + (CS27_N + 1);
   document.getElementById('cs27-avviso').classList.toggle('hidden', !ultimo);
   document.getElementById('cs27-invia').innerText = ultimo ? 'INVIA' : 'Avanti';
   cs27Aggiorna();
@@ -594,32 +632,33 @@ function cs27Indietro() {
   cs27Idx--; cs27Mostra();
 }
 function cs27SiNo() {
-  const si = (document.querySelector('input[name="cs27_10"]:checked') || {}).value === 'Sì';
-  document.getElementById('cs27-q10').classList.remove('manca');
+  const si = (document.querySelector('input[name="cs27_sino"]:checked') || {}).value === 'Sì';
+  document.getElementById('cs27-q' + CS27_N).classList.remove('manca');
   document.getElementById('cs27-spieg-box').classList.toggle('hidden', !si);
   cs27Aggiorna();
 }
 async function cs27Invia() {
-  const ans = [];
+  const N = CS27_N, ans = [];
   let primaMancante = null;
-  for (let i = 0; i <= 10; i++) {
-    const sel = document.querySelector('input[name="cs27_' + i + '"]:checked');
+  for (let i = 0; i <= N; i++) {
+    const sel = document.querySelector('input[name="' + (i < N ? 'cs27_' + i : 'cs27_sino') + '"]:checked');
     const box = document.getElementById('cs27-q' + i);
     box.classList.toggle('manca', !sel);
     if (!sel && primaMancante === null) primaMancante = box;
     ans.push(sel ? sel.value : '');
   }
   const spieg = document.getElementById('cs27-spieg').value.trim();
-  if (!primaMancante && ans[10] === 'Sì' && !spieg) {
-    primaMancante = document.getElementById('cs27-q10'); primaMancante.classList.add('manca');
+  if (!primaMancante && ans[N] === 'Sì' && !spieg) {
+    primaMancante = document.getElementById('cs27-q' + N); primaMancante.classList.add('manca');
   }
   if (primaMancante) {
-    showMsg('Rispondi a tutte le domande (la spiegazione è obbligatoria se hai risposto Sì alla 11).', 'err');
+    showMsg('Rispondi a tutte le domande (la spiegazione è obbligatoria se hai risposto Sì alla ' + (N + 1) + ').', 'err');
     cs27Idx = Math.max(0, parseInt(String(primaMancante.id).replace('cs27-q', ''), 10) || 0); cs27Mostra();
     return;
   }
-  ans.push(ans[10] === 'Sì' ? spieg : '');
-  ans.push(document.getElementById('cs27-oss').value.trim());
+  ans.push(ans[N] === 'Sì' ? spieg : '');
+  const oss = document.getElementById('cs27-oss');
+  ans.push(oss ? oss.value.trim() : '');
   const btn = document.getElementById('cs27-invia'); btn.disabled = true;
   loading(true);
   try {
@@ -634,7 +673,7 @@ async function cs27Invia() {
 
 // ── CS ──
 function openCs() {
-  if (String(META.csModello || '') === '2027') { openCs27(); return; }
+  if (String(META.csModello || '').startsWith('2027')) { openCs27(); return; }
   showView('cs'); csSection = 0; csQIdx = 0; csAnswers = new Array(11).fill(''); csList = _csQ1(); renderCsQ(); }
 function renderCsQ() {
   const q = csList[csQIdx], n = csQIdx + 1, ecm = csSection === 0;
