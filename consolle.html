@@ -132,12 +132,12 @@
         <div id="cs27-titolo" class="cs27-titolo"></div>
         <div id="cs27-righe" class="cs27-righe"></div>
       </div>
-      <div class="text-center mb-2 small text-muted">Questionario anonimo</div>
+      <div class="d-flex justify-content-between mb-2 small text-muted"><span>Questionario anonimo</span><span id="cs27-passo"></span></div>
       <div id="cs27-domande"></div>
-      <div id="cs27-avviso" class="legal-note"></div>
+      <div id="cs27-avviso" class="legal-note hidden"></div>
       <div class="d-flex justify-content-between mt-3">
-        <button onclick="showView('dashboard');renderDashboard()" class="btn btn-outline-secondary">Indietro</button>
-        <button id="cs27-invia" onclick="cs27Invia()" class="btn btn-success">INVIA</button>
+        <button onclick="cs27Indietro()" class="btn btn-outline-secondary">Indietro</button>
+        <button id="cs27-invia" onclick="cs27Avanti()" class="btn btn-success" disabled>Avanti</button>
       </div>
     </div>
 
@@ -536,7 +536,7 @@ function openCs27() {
   _cs27Domande().forEach(([t, leg], i) => {
     h += '<div class="cs27-q" id="cs27-q' + i + '"><div class="cs27-testo">' + (i + 1) + '. ' + t + '</div>' +
          '<div class="cs27-leg">(' + leg + ')</div><div class="cs27-scala">' +
-         [1, 2, 3, 4].map(v => '<label><input type="radio" name="cs27_' + i + '" value="' + v + '" onchange="this.closest(\'.cs27-q\').classList.remove(\'manca\')"><span>' + v + '</span></label>').join('') +
+         [1, 2, 3, 4].map(v => '<label><input type="radio" name="cs27_' + i + '" value="' + v + '" onchange="this.closest(\'.cs27-q\').classList.remove(\'manca\');cs27Aggiorna()"><span>' + v + '</span></label>').join('') +
          '</div></div>';
   });
   h += '<div class="cs27-q" id="cs27-q10"><div class="cs27-testo">11. Ha percepito influenze di interessi commerciali nei contenuti dell’evento?</div>' +
@@ -544,19 +544,52 @@ function openCs27() {
        '<div class="cs27-sino"><label><input type="radio" name="cs27_10" value="Sì" onchange="cs27SiNo()"> Sì</label>' +
        '<label><input type="radio" name="cs27_10" value="No" onchange="cs27SiNo()"> No</label></div>' +
        '<div id="cs27-spieg-box" class="mt-2 hidden"><label class="small fw-bold text-danger">* In caso di risposta “Sì”, indicare brevemente in che modo tali influenze si siano manifestate:</label>' +
-       '<textarea id="cs27-spieg" class="form-control" rows="3" maxlength="4000"></textarea></div></div>' +
-       '<div class="cs27-q"><div class="cs27-testo">Osservazioni e suggerimenti <span class="fw-normal">(facoltativo)</span></div>' +
+       '<textarea id="cs27-spieg" class="form-control" rows="3" maxlength="4000" oninput="cs27Aggiorna()"></textarea></div></div>' +
+       '<div class="cs27-q" id="cs27-q11"><div class="cs27-testo">Osservazioni e suggerimenti <span class="fw-normal">(facoltativo)</span></div>' +
        '<textarea id="cs27-oss" class="form-control mt-2" rows="3" maxlength="4000"></textarea></div>';
   document.getElementById('cs27-domande').innerHTML = h;
   document.getElementById('cs27-avviso').innerText =
     'Ove il professionista ravvisi anomalie, con particolare riferimento al punto 11, può trasmettere il contenuto della presente scheda all’Ente accreditante, tramite l’indirizzo di posta elettronica ecmfeedback@agenas.it.';
-  document.getElementById('cs27-invia').disabled = false;
+  cs27Idx = 0; cs27Mostra();
   showView('cs27'); window.scrollTo(0, 0);
+}
+// Una domanda alla volta sotto l'intestazione fissa (Nicola, 11/12/2026): 0-9 scala,
+// 10 influenze commerciali (+ spiegazione se Sì), 11 osservazioni facoltative e INVIA.
+// Avanti si accende solo a domanda risposta.
+let cs27Idx = 0;
+const CS27_PASSI = 12;
+function cs27Risposto(i) {
+  if (i <= 9) return !!document.querySelector('input[name="cs27_' + i + '"]:checked');
+  if (i === 10) {
+    const v = (document.querySelector('input[name="cs27_10"]:checked') || {}).value;
+    return v === 'No' || (v === 'Sì' && !!document.getElementById('cs27-spieg').value.trim());
+  }
+  return true;
+}
+function cs27Aggiorna() { document.getElementById('cs27-invia').disabled = !cs27Risposto(cs27Idx); }
+function cs27Mostra() {
+  document.querySelectorAll('#cs27-domande .cs27-q').forEach((e, i) => e.classList.toggle('hidden', i !== cs27Idx));
+  const ultimo = cs27Idx === CS27_PASSI - 1;
+  document.getElementById('cs27-passo').innerText = ultimo ? 'Ultimo passo' : 'Domanda ' + (cs27Idx + 1) + ' di 11';
+  document.getElementById('cs27-avviso').classList.toggle('hidden', !ultimo);
+  document.getElementById('cs27-invia').innerText = ultimo ? 'INVIA' : 'Avanti';
+  cs27Aggiorna();
+  window.scrollTo(0, 0);
+}
+function cs27Avanti() {
+  if (!cs27Risposto(cs27Idx)) { showMsg('Rispondi alla domanda per proseguire.', 'err'); return; }
+  if (cs27Idx === CS27_PASSI - 1) { cs27Invia(); return; }
+  cs27Idx++; cs27Mostra();
+}
+function cs27Indietro() {
+  if (cs27Idx === 0) { showView('dashboard'); renderDashboard(); return; }
+  cs27Idx--; cs27Mostra();
 }
 function cs27SiNo() {
   const si = (document.querySelector('input[name="cs27_10"]:checked') || {}).value === 'Sì';
   document.getElementById('cs27-q10').classList.remove('manca');
   document.getElementById('cs27-spieg-box').classList.toggle('hidden', !si);
+  cs27Aggiorna();
 }
 async function cs27Invia() {
   const ans = [];
@@ -574,7 +607,7 @@ async function cs27Invia() {
   }
   if (primaMancante) {
     showMsg('Rispondi a tutte le domande (la spiegazione è obbligatoria se hai risposto Sì alla 11).', 'err');
-    primaMancante.scrollIntoView({behavior: 'smooth', block: 'start'});
+    cs27Idx = Math.max(0, parseInt(String(primaMancante.id).replace('cs27-q', ''), 10) || 0); cs27Mostra();
     return;
   }
   ans.push(ans[10] === 'Sì' ? spieg : '');
