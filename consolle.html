@@ -336,7 +336,8 @@ async function gasPost(action, body) {
 function _riempiIntestazione() {
   document.getElementById('d-corso').innerText = corso;
   document.getElementById('d-titolo').innerText = META.titolo;
-  document.getElementById('d-data').innerText = META.dataIN + (META.dataFIN && META.dataFIN !== META.dataIN ? ' - ' + META.dataFIN : '');
+  // date sempre gg/mm/aaaa (Nicola, 11/12/2026): dataIN arriva ISO da Hostinger
+  document.getElementById('d-data').innerText = _csDataEvento();
   document.getElementById('d-luogo').innerText = META.luogo || 'Online';
   document.getElementById('d-necm').innerText = META.necm;
   document.querySelectorAll('.hd-corso').forEach(e => e.innerText = corso + ' - ' + META.titolo);
