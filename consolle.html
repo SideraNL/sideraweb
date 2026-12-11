@@ -100,7 +100,7 @@
           <button id="btn-cs" class="btn btn-success w-100 mt-2" onclick="openCs()">Inizia CS</button></div></div>
         <div class="col-md-4"><div class="dash-card" id="card-test"><span style="font-size:2rem">&#9997;</span><h5>Test ECM</h5><div id="status-test"></div>
           <button id="btn-test" class="btn btn-primary w-100 mt-2" onclick="openTest()">Inizia Test</button></div></div>
-        <div class="col-md-4"><div class="dash-card status-optional" id="card-ric"><span style="font-size:2rem">&#128203;</span><h5>Ricadute</h5><span style="background:#e9ecef;color:#6c757d;font-size:.75rem;padding:4px 8px;border-radius:4px">Opzionale</span><div id="status-ric"></div>
+        <div class="col-md-4"><div class="dash-card status-optional" id="card-ric"><span style="font-size:2rem">&#128203;</span><h5 id="ric-card-tit">Ricadute</h5><span style="background:#e9ecef;color:#6c757d;font-size:.75rem;padding:4px 8px;border-radius:4px">Opzionale</span><div id="status-ric"></div>
           <button id="btn-ric" class="btn btn-outline-secondary w-100 mt-2" onclick="openRicadute()">Compila</button></div></div>
       </div>
     </div>
@@ -145,7 +145,7 @@
     <!-- VIEW: RICADUTE (facoltativo, v396.3 — da Google a Hostinger) -->
     <div id="view-ric" class="hidden">
       <div class="header-box"><strong>Provider:</strong> Sidera (ID 84) | <strong>Corso:</strong> <span class="hd-corso"></span></div>
-      <h5 class="text-secondary border-bottom pb-2">Ricadute organizzative</h5>
+      <h5 id="ric-view-tit" class="text-secondary border-bottom pb-2">Ricadute organizzative</h5>
       <div class="text-center mb-3 small text-muted">Questionario anonimo e facoltativo</div>
       <h6 id="ric-step" class="text-secondary"></h6>
       <div id="ric-q-box"></div>
@@ -447,6 +447,7 @@ function renderDashboard() {
   else { sT.innerHTML="<span class='text-primary'>Da completare</span>"; bT.classList.remove('hidden'); }
   const cR = document.getElementById('card-ric'), sR = document.getElementById('status-ric'), bR = document.getElementById('btn-ric');
   cR.className = 'dash-card status-optional';
+  _ricTitolo();
   if ((APP.status && APP.status.ricaduteDone) || localStorage.getItem('ricadute_sent_' + corso)) { cR.classList.remove('status-optional'); cR.classList.add('status-optional-done'); sR.innerHTML="<b class='text-success'>Compilato</b>"; bR.classList.add('hidden'); }
   else { sR.innerHTML="<span class='text-muted'>Facoltativo</span>"; bR.classList.remove('hidden'); }
 }
@@ -461,18 +462,31 @@ const ricQ = [
   {k:'ricaduta', t:'Ritiene che vi sia stata una ricaduta organizzativa del corso a cui ha partecipato?', o:['Sì','No']},
   {k:'area', t:'Ritiene che la ricaduta organizzativa abbia impattato maggiormente su quale area?', o:['Gestionale','Clinica','Relazionale','Altro'], se:'Sì'},
   {k:'motivo', t:'Se non vi è stata ricaduta organizzativa, ritiene che sia dovuto a:', o:['Fattori correlati al corso','Fattori esterni al corso'], se:'No'},
-  {k:'nuova_edizione', t:'Riterrebbe utile la realizzazione di una nuova edizione dello stesso corso?', o:['Sì','No','Non so']}
+  {k:'nuova_edizione', t:'Riterrebbe utile la realizzazione di una nuova edizione dello stesso corso?', o:['Sì','No','Non so']},
+  // v431.0 (Nicola, 11/12/2026) — le due domande sui fabbisogni della CS Sidera, tolta dal
+  // 2027: stesse opzioni di allora. Solo per gli eventi dal 2027 (lo dice il server con csModello).
+  {k:'motivo_freq', t:'Qual è stato il motivo principale per cui ha frequentato questo corso?', o:['Esigenze professionali','Obblighi normativi','Altri motivi'], dal2027:true},
+  {k:'area_desiderata', t:'Su quale area vorrebbe ricevere la prossima formazione?', o:['Tecnico professionale e clinica','Gestionale ed economica','Relazionale e giuridica'], dal2027:true}
 ];
 let ricIdx = 0, ricAns = {}, ricPath = [];
-function _ricVisibile(i) { const q = ricQ[i]; return !q.se || ricAns.ricaduta === q.se; }
-function openRicadute() { ricIdx = 0; ricAns = {}; ricPath = []; showView('ric'); renderRicQ(); }
+function _ric27() { return String(META.csModello || '').startsWith('2027'); }
+function _ricVisibile(i) { const q = ricQ[i]; return (!q.dal2027 || _ric27()) && (!q.se || ricAns.ricaduta === q.se); }
+function _ricProssima(i) { for (let n = i + 1; n < ricQ.length; n++) if (_ricVisibile(n)) return n; return -1; }
+function _ricTitolo() {
+  const t = _ric27() ? 'Ricadute e fabbisogni' : 'Ricadute organizzative';
+  document.getElementById('ric-view-tit').innerText = t;
+  document.getElementById('ric-card-tit').innerText = _ric27() ? 'Ricadute e fabbisogni' : 'Ricadute';
+}
+function openRicadute() { ricIdx = 0; ricAns = {}; ricPath = []; _ricTitolo(); showView('ric'); renderRicQ(); }
 function renderRicQ() {
   const q = ricQ[ricIdx];
-  document.getElementById('ric-step').innerText = 'Domanda ' + (ricPath.length + 1) + ' di 4';
+  // una sola fra area e motivo (dipende dalla risposta sulla ricaduta): +1
+  const tot = ricQ.filter(x => !x.se && (!x.dal2027 || _ric27())).length + 1;
+  document.getElementById('ric-step').innerText = 'Domanda ' + (ricPath.length + 1) + ' di ' + tot;
   document.getElementById('ric-q-box').innerHTML = '<div class="question-text">' + q.t + '</div>' + q.o.map((o,i) => '<input type="radio" name="ricans" value="'+o+'" id="rico'+i+'" class="option-input" style="display:none"'+(ricAns[q.k]===o?' checked':'')+' onchange="document.getElementById(\'ric-btn-next\').disabled=false"><label for="rico'+i+'" class="option-label">'+o+'</label>').join('');
   const btn = document.getElementById('ric-btn-next');
   btn.disabled = !ricAns[q.k];
-  btn.innerText = ricIdx === ricQ.length - 1 ? 'INVIA' : 'Avanti';
+  btn.innerText = _ricProssima(ricIdx) < 0 ? 'INVIA' : 'Avanti';
 }
 function ricBack() {
   if (!ricPath.length) { showView('dashboard'); renderDashboard(); return; }
@@ -482,16 +496,16 @@ function ricNext() {
   const sel = document.querySelector('input[name="ricans"]:checked');
   if (!sel) { showMsg('Rispondi', 'err'); return; }
   ricAns[ricQ[ricIdx].k] = sel.value;
-  if (ricIdx === ricQ.length - 1) { submitRicadute(); return; }
+  const n = _ricProssima(ricIdx);
+  if (n < 0) { submitRicadute(); return; }
   ricPath.push(ricIdx);
-  let n = ricIdx + 1;
-  while (n < ricQ.length - 1 && !_ricVisibile(n)) n++;
   ricIdx = n; renderRicQ();
 }
 async function submitRicadute() {
   const body = { idpgt: corso, email: USER_EMAIL, utilita: ricAns.utilita, ricaduta: ricAns.ricaduta,
                  area: ricAns.ricaduta === 'Sì' ? ricAns.area : '', motivo: ricAns.ricaduta === 'No' ? ricAns.motivo : '',
                  nuova_edizione: ricAns.nuova_edizione };
+  if (_ric27()) { body.motivo_freq = ricAns.motivo_freq; body.area_desiderata = ricAns.area_desiderata; }
   if (TOKEN) body.t = TOKEN;
   loading(true); showView('loading');
   try {
