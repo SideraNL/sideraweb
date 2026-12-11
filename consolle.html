@@ -31,6 +31,32 @@
     .badge-ver { background: #e0e0e0; color: #555; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; letter-spacing: 1px; }
     .spinner { display: inline-block; width: 1.5rem; height: 1.5rem; border: 3px solid currentColor; border-radius: 50%; border-right-color: transparent; animation: spin .75s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    /* v430.7 — scheda AGENAS 2027: intestazione fissa, scorrono solo le domande */
+    .cs27-head { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 2px solid #1f4e79; padding: 6px 0 8px; margin: -10px 0 14px; }
+    .cs27-banner { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+    .cs27-titolo { text-align: center; font-weight: 600; font-size: .95rem; margin: 6px 0 6px; }
+    .cs27-righe { font-size: .85rem; line-height: 1.55; }
+    .cs27-righe b { font-weight: 700; }
+    .cs27-righe .v { border-bottom: 1px solid #333; padding: 0 4px; margin-right: 14px; }
+    .cs27-q { padding: 14px 0 16px; border-bottom: 1px solid #eee; scroll-margin-top: 230px; }
+    .cs27-q.manca { background: #fff5f5; border-left: 4px solid #dc3545; padding-left: 10px; }
+    .cs27-testo { font-weight: 700; font-size: 1rem; color: #222; }
+    .cs27-leg { font-style: italic; font-size: .88rem; color: #444; margin: 4px 0 8px; }
+    .cs27-scala { display: inline-flex; border: 1px solid #333; }
+    .cs27-scala label { width: 64px; text-align: center; font-weight: 700; font-style: italic; padding: 6px 0; cursor: pointer; border-right: 1px solid #333; margin: 0; user-select: none; }
+    .cs27-scala label:last-child { border-right: 0; }
+    .cs27-scala input { display: none; }
+    .cs27-scala input:checked + span { display: inline-block; width: 30px; height: 30px; line-height: 30px; border-radius: 50%; background: #1f4e79; color: #fff; }
+    .cs27-scala span { display: inline-block; width: 30px; height: 30px; line-height: 30px; }
+    .cs27-sino label { margin-right: 22px; font-weight: 600; cursor: pointer; }
+    @media (max-width: 576px) {
+      .cs27-banner { max-height: 64px; width: auto; }
+      .cs27-titolo { font-size: .82rem; margin: 4px 0; }
+      .cs27-righe { font-size: .74rem; line-height: 1.4; }
+      .cs27-righe .v { margin-right: 8px; }
+      .cs27-scala label { width: 54px; }
+      .cs27-q { scroll-margin-top: 200px; }
+    }
   </style>
 </head>
 <body>
@@ -94,6 +120,24 @@
         <button id="cs-btn-back" onclick="handleCsBack()" class="btn btn-outline-secondary" style="display:none">Indietro</button>
         <div></div>
         <button id="cs-btn-next" onclick="handleCsNext()" class="btn btn-success" disabled>Avanti</button>
+      </div>
+    </div>
+
+    <!-- VIEW: CS ECM 2027 (v430.7) — nuove schede AGENAS della qualita' percepita, eventi
+         dal 01/01/2027 (PEC AGENAS 11/12/2026). Intestazione fissa come nel modello
+         (fascia ECM, titolo, provider/ID/titolo/data/ID evento/edizione); scorrono le domande. -->
+    <div id="view-cs27" class="hidden">
+      <div class="cs27-head">
+        <img src="img/ecm_agenas_banner.jpg" class="cs27-banner" alt="E.C.M. Educazione Continua in Medicina">
+        <div id="cs27-titolo" class="cs27-titolo"></div>
+        <div id="cs27-righe" class="cs27-righe"></div>
+      </div>
+      <div class="text-center mb-2 small text-muted">Questionario anonimo</div>
+      <div id="cs27-domande"></div>
+      <div id="cs27-avviso" class="legal-note"></div>
+      <div class="d-flex justify-content-between mt-3">
+        <button onclick="showView('dashboard');renderDashboard()" class="btn btn-outline-secondary">Indietro</button>
+        <button id="cs27-invia" onclick="cs27Invia()" class="btn btn-success">INVIA</button>
       </div>
     </div>
 
@@ -449,8 +493,104 @@ async function submitRicadute() {
   } catch(e) { loading(false); showMsg('Errore: ' + e.message, 'err'); showView('ric'); }
 }
 
+// ── CS ECM 2027 (v430.7) ──
+// Testi copiati dai «Modelli schede qualità percepita» allegati alla PEC AGENAS
+// dell'11/12/2026: RES/FSC e FAD, 11 domande, scala 1-4. Posizioni inviate (13):
+// 0-9 voci '1'..'4', 10 'Sì'/'No', 11 spiegazione (solo con Sì), 12 osservazioni.
+// Il modello lo decide il server (META.csModello, dalla data di inizio dell'evento).
+function _cs27Domande() {
+  const res = _csIsRes();
+  return [
+    ["Come valuta la qualità formativa complessiva dell’evento ECM?", "1 = insufficiente – 4 = ottima"],
+    ["Quanto ritiene rilevante il programma dell’evento rispetto ai suoi bisogni formativi e alla sua pratica professionale?", "1 = per nulla rilevante – 4 = molto rilevante"],
+    ["Come valuta la coerenza degli obiettivi formativi rispetto ai contenuti e alle attività dell’evento?", "1 = per nulla coerenti – 4 = molto coerenti"],
+    [res ? "Come valuta le metodologie formative utilizzate durante l’evento? <i>(flipped classroom, gamification, digital storytelling, lavori di gruppo, discussione di casi, lezioni frontali, ecc.)</i>"
+         : "Come valuta le metodologie formative utilizzate durante l’evento?", "1 = per nulla adeguate – 4 = pienamente adeguate"],
+    [res ? "Quanto le attività proposte hanno favorito il suo coinvolgimento attivo durante l’evento?"
+         : "Quanto le tecnologie e le metodologie didattiche proposte hanno favorito il suo coinvolgimento attivo durante l’evento?", "1 = per nulla – 4 = molto"],
+    ["Come valuta la competenza dei docenti/relatori/tutor coinvolti nell’evento?", "1 = insufficiente – 4 = ottima"],
+    ["Come valuta la chiarezza espositiva dei docenti/relatori/tutor coinvolti nell’evento?", "1 = insufficiente – 4 = ottima"],
+    [res ? "Come valuta l’organizzazione complessiva dell’evento ECM? <i>(tempi, durata, logistica, gestione delle attività, supporto tecnico)</i>"
+         : "Come valuta l’organizzazione complessiva dell’evento ECM? <i>(adeguatezza della tecnologia utilizzata, dei tempi, della durata, del supporto tecnico)</i>", "1 = del tutto inadeguata – 4 = pienamente adeguata"],
+    [res ? "Come valuta la qualità e l’utilità della bibliografia e/o delle fonti scientifiche messe a disposizione durante l’evento?"
+         : "Come valuta la qualità, l’utilità della bibliografia e/o delle fonti scientifiche messe a disposizione durante l’evento?", "1 = insufficiente/inadeguata – 4 = completa e molto utile"],
+    [res ? "Come valuta l’accessibilità complessiva dell’evento? <i>(spazi, materiali, comunicazione, eventuali esigenze specifiche)</i>"
+         : "Come valuta l’accessibilità complessiva dell’evento? <i>(possibile fruizione attraverso screen reader, presenza di sottotitoli, audiodescrizioni, ecc.)</i>", "1 = non accessibile – 4 = pienamente accessibile"]
+  ];
+}
+function openCs27() {
+  const res = _csIsRes();
+  const data = (META.dataIN || '') + (META.dataFIN && META.dataFIN !== META.dataIN ? ' - ' + META.dataFIN : '');
+  document.getElementById('cs27-titolo').innerText =
+    'Scheda di valutazione della qualità percepita evento ' + (res ? 'RES/FSC' : 'FAD');
+  document.getElementById('cs27-righe').innerHTML =
+    '<div><b>Denominazione provider:</b> <span class="v">SIDERA S.R.L.</span> <b>ID Provider:</b> <span class="v">84</span></div>' +
+    '<div><b>Titolo dell’evento:</b> <span class="v">' + _csEsc(META.titolo) + '</span></div>' +
+    '<div><b>Data:</b> <span class="v">' + _csEsc(data) + '</span> <b>ID Evento:</b> <span class="v">' + _csEsc(META.necm) +
+    '</span> <b>Edizione:</b> <span class="v">' + _csEsc(META.edizione || '1') + '</span></div>';
+  let h = '';
+  _cs27Domande().forEach(([t, leg], i) => {
+    h += '<div class="cs27-q" id="cs27-q' + i + '"><div class="cs27-testo">' + (i + 1) + '. ' + t + '</div>' +
+         '<div class="cs27-leg">(' + leg + ')</div><div class="cs27-scala">' +
+         [1, 2, 3, 4].map(v => '<label><input type="radio" name="cs27_' + i + '" value="' + v + '" onchange="this.closest(\'.cs27-q\').classList.remove(\'manca\')"><span>' + v + '</span></label>').join('') +
+         '</div></div>';
+  });
+  h += '<div class="cs27-q" id="cs27-q10"><div class="cs27-testo">11. Ha percepito influenze di interessi commerciali nei contenuti dell’evento?</div>' +
+       '<div class="cs27-leg">(da compilare anche in assenza di sponsor)</div>' +
+       '<div class="cs27-sino"><label><input type="radio" name="cs27_10" value="Sì" onchange="cs27SiNo()"> Sì</label>' +
+       '<label><input type="radio" name="cs27_10" value="No" onchange="cs27SiNo()"> No</label></div>' +
+       '<div id="cs27-spieg-box" class="mt-2 hidden"><label class="small fw-bold text-danger">* In caso di risposta “Sì”, indicare brevemente in che modo tali influenze si siano manifestate:</label>' +
+       '<textarea id="cs27-spieg" class="form-control" rows="3" maxlength="4000"></textarea></div></div>' +
+       '<div class="cs27-q"><div class="cs27-testo">Osservazioni e suggerimenti <span class="fw-normal">(facoltativo)</span></div>' +
+       '<textarea id="cs27-oss" class="form-control mt-2" rows="3" maxlength="4000"></textarea></div>';
+  document.getElementById('cs27-domande').innerHTML = h;
+  document.getElementById('cs27-avviso').innerText =
+    'Ove il professionista ravvisi anomalie, con particolare riferimento al punto 11, può trasmettere il contenuto della presente scheda all’Ente accreditante, tramite l’indirizzo di posta elettronica ecmfeedback@agenas.it.';
+  document.getElementById('cs27-invia').disabled = false;
+  showView('cs27'); window.scrollTo(0, 0);
+}
+function cs27SiNo() {
+  const si = (document.querySelector('input[name="cs27_10"]:checked') || {}).value === 'Sì';
+  document.getElementById('cs27-q10').classList.remove('manca');
+  document.getElementById('cs27-spieg-box').classList.toggle('hidden', !si);
+}
+async function cs27Invia() {
+  const ans = [];
+  let primaMancante = null;
+  for (let i = 0; i <= 10; i++) {
+    const sel = document.querySelector('input[name="cs27_' + i + '"]:checked');
+    const box = document.getElementById('cs27-q' + i);
+    box.classList.toggle('manca', !sel);
+    if (!sel && primaMancante === null) primaMancante = box;
+    ans.push(sel ? sel.value : '');
+  }
+  const spieg = document.getElementById('cs27-spieg').value.trim();
+  if (!primaMancante && ans[10] === 'Sì' && !spieg) {
+    primaMancante = document.getElementById('cs27-q10'); primaMancante.classList.add('manca');
+  }
+  if (primaMancante) {
+    showMsg('Rispondi a tutte le domande (la spiegazione è obbligatoria se hai risposto Sì alla 11).', 'err');
+    primaMancante.scrollIntoView({behavior: 'smooth', block: 'start'});
+    return;
+  }
+  ans.push(ans[10] === 'Sì' ? spieg : '');
+  ans.push(document.getElementById('cs27-oss').value.trim());
+  const btn = document.getElementById('cs27-invia'); btn.disabled = true;
+  loading(true);
+  try {
+    const r = await gasPost('submitCs', {corso, email: USER_EMAIL, answers: ans});
+    loading(false);
+    if (!r || !r.ok) { btn.disabled = false; showMsg((r && r.error) || 'Invio non riuscito: riprova.', 'err'); return; }
+    APP.status.csDone = true;
+    document.getElementById('view-end').innerHTML = '<h2 class="text-success mt-4">CS Completata!</h2><div class="lead my-3">Grazie! Ora puoi fare il Test.</div><button class="btn btn-outline-primary mt-3" onclick="showView(\'dashboard\');renderDashboard()">Torna alla Dashboard</button>';
+    showView('end');
+  } catch (e) { loading(false); btn.disabled = false; showMsg('Errore: ' + e.message, 'err'); }
+}
+
 // ── CS ──
-function openCs() { showView('cs'); csSection = 0; csQIdx = 0; csAnswers = new Array(11).fill(''); csList = _csQ1(); renderCsQ(); }
+function openCs() {
+  if (String(META.csModello || '') === '2027') { openCs27(); return; }
+  showView('cs'); csSection = 0; csQIdx = 0; csAnswers = new Array(11).fill(''); csList = _csQ1(); renderCsQ(); }
 function renderCsQ() {
   const q = csList[csQIdx], n = csQIdx + 1, ecm = csSection === 0;
   document.getElementById('cs-main-title').innerText = ecm
