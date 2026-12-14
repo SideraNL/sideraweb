@@ -68,14 +68,25 @@
     // l'arco e i colori delle righe. Le prime tre crescono verso l'ultima voce; per
     // il tempo la risposta giusta e' quella centrale, quindi lo scuro sta in mezzo.
     var CRESCE = ['#C3D0E2', '#9DB2D1', '#7697C4', '#3F67A1', '#1A3A5C'];
+    var SCALA4 = ['#C3D0E2', '#7697C4', '#3F67A1', '#1A3A5C'];
     var CENTRO = ['#C3D0E2', '#9DB2D1', '#1A3A5C', '#9DB2D1', '#C3D0E2'];
     var DOMANDE = {
       'Rilevanza degli argomenti trattati': { pos: [2, 3, 4], frase: 'giudica gli argomenti rilevanti o più', col: CRESCE, giu: true },
       'Qualità educativa del programma': { pos: [3, 4], frase: 'giudica la qualità educativa buona o eccellente', col: CRESCE, giu: true },
       "Utilità dell'evento": { pos: [2, 3, 4], frase: "giudica l'evento utile o più", col: CRESCE, giu: true },
-      'Tempo dedicato': { pos: [2], frase: 'trova il tempo dedicato uguale al previsto', col: CENTRO, giu: false }
+      'Tempo dedicato': { pos: [2], frase: 'trova il tempo dedicato uguale al previsto', col: CENTRO, giu: false },
+      // Eventi dal 2027: nuova scheda AGENAS, voti da 1 a 4; giudizio positivo = 3 e 4
+      // (Nicola, 14/12/2026). Titoli = DOMANDE_2027 di scripts/qualita_cs.py.
+      'Qualità formativa complessiva': { pos: [2, 3], frase: 'ha dato un voto di 3 o 4 su 4', col: SCALA4, giu: true },
+      'Rilevanza del programma': { pos: [2, 3], frase: 'ha dato un voto di 3 o 4 su 4', col: SCALA4, giu: true },
+      'Competenza dei docenti': { pos: [2, 3], frase: 'ha dato un voto di 3 o 4 su 4', col: SCALA4, giu: true },
+      'Organizzazione complessiva': { pos: [2, 3], frase: 'ha dato un voto di 3 o 4 su 4', col: SCALA4, giu: true }
     };
-    var EROE = 'Qualità educativa del programma';
+    // Percentuale grande in cima: la domanda sulla qualita', con la frase della sua scheda.
+    var EROI = {
+      'Qualità educativa del programma': 'dei partecipanti giudica la qualità educativa dei nostri corsi buona o eccellente.',
+      'Qualità formativa complessiva': 'dei partecipanti dà alla qualità formativa dei nostri corsi un voto di 3 o 4 su 4.'
+    };
     var DURATA = 1300, ARCO = 235.62;   // arco di 270° su un cerchio di raggio 50
     var FERMO = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var anni = [], scelto = null, osserva = null, struttura = '';
@@ -134,12 +145,14 @@
       });
     }
 
+    function eroe(a) { return (a.domande || []).filter(function (x) { return EROI[x.titolo]; })[0]; }
+
     function aggiornaEroe(a) {
-      var d = (a.domande || []).filter(function (x) { return x.titolo === EROE; })[0];
+      var d = eroe(a);
       var h = document.getElementById('hero');
       h.hidden = !d;
       if (!d) return;
-      conta(h.querySelector('b'), somma(d.voci, DOMANDE[EROE].pos), 'eroe');
+      conta(h.querySelector('b'), somma(d.voci, info(d).pos), 'eroe');
       h.querySelector('.anno').textContent = a.anno;
     }
 
@@ -163,7 +176,7 @@
       if (prima) {
         struttura = chiave;
         document.getElementById('hero').innerHTML = '<b>0<small>%</small></b>' +
-          '<p>dei partecipanti giudica la qualità educativa dei nostri corsi buona o eccellente.' +
+          '<p>' + S.esc(eroe(a) ? EROI[eroe(a).titolo] : '') +
           '<span>Questionario ECM, anno <i class="anno" style="font-style:normal"></i></span></p>';
         document.getElementById('domande').innerHTML = (a.domande || []).map(scheda).join('');
       }
