@@ -380,6 +380,7 @@
       <!-- Voci NON ECM (v391.6): riquadro evidenziato, per nessuna delle tre sono previsti crediti ECM -->
       <div class="noecm-group mb-3" id="noecm-group">
         <p class="noecm-group-head">⚠️ <strong>SENZA CREDITI ECM</strong> — per le voci qui sotto <strong>non sono previsti crediti ECM</strong>: si partecipa all'evento ma non si ricevono crediti formativi.</p>
+        <p class="noecm-group-head" id="noecm-no-video" style="display:none;margin-top:-4px">🎬 Per queste voci <strong>non è previsto l'accesso alla registrazione</strong> del webinar, riservato ai partecipanti con crediti ECM collegati alla diretta.</p>
         <div class="row g-3">
           <!-- Personale delle aziende sponsor (v391.5): l'azienda si sceglie solo fra gli sponsor dell'evento -->
           <div class="col-12 col-sm-4" id="col-choice-farma">
@@ -682,7 +683,10 @@
         3) l'attestazione ECM è rilasciata solo in caso di superamento del test ECM, compilazione del questionario di customer satisfaction e frequenza superiore al minimo richiesto<br><br>
         4) non si rilasciano attestati di partecipazione parziali<br><br>
         5) il termine di compilazione dei questionari ECM e/o di segnalazioni a direzione@sideraweb.it è di 3 giorni solari dal termine dell'evento. E' ammesso un solo tentativo di compilazione<br><br>
-        6) per i webinar il link di connessione è personale e non cedibile e viene utilizzato per la rilevazione della presenza. La registrazione del webinar può essere visionata, su richiesta da inviare via PEC a sidera.srl@pec.it o dall'email di iscrizione a direzione@sideraweb.it, indicando il titolo dell'evento, fino alle 23:59 del terzo giorno successivo all'evento. L'accesso, riservato agli ammessi al test ECM e in sola visione, è reso disponibile nei tempi tecnici di caricamento, compatibilmente con gli orari di ufficio e con le autorizzazioni dei relatori<br><br>
+        <!-- v433.0 (Nicola 15/12/2026, risposta AGENAS sulla FAD sincrona): dagli eventi 2027 la
+             registrazione va a tutti i discenti ECM collegati, 30 giorni dalla fine (AUTMAT v6).
+             Le due versioni si scambiano in caricaEvento (_videoRegime2027). -->
+        <span id="regola6-2026">6) per i webinar il link di connessione è personale e non cedibile e viene utilizzato per la rilevazione della presenza. La registrazione del webinar può essere visionata, su richiesta da inviare via PEC a sidera.srl@pec.it o dall'email di iscrizione a direzione@sideraweb.it, indicando il titolo dell'evento, fino alle 23:59 del terzo giorno successivo all'evento. L'accesso, riservato agli ammessi al test ECM e in sola visione, è reso disponibile nei tempi tecnici di caricamento, compatibilmente con gli orari di ufficio e con le autorizzazioni dei relatori</span><span id="regola6-2027" style="display:none">6) per i webinar il link di connessione è personale e non cedibile e viene utilizzato per la rilevazione della presenza. La registrazione del webinar è resa disponibile, senza bisogno di richiesta, ai partecipanti con crediti ECM che si sono collegati alla diretta: il link personale è inviato all'email di iscrizione nei tempi tecnici di caricamento ed è attivo fino alle 23:59 del trentesimo giorno successivo alla conclusione dell'evento, in sola visione. Non è consentito registrare, scaricare, riprodurre o comunicare a terzi la registrazione. La visione differita non concorre alla presenza né all'attribuzione dei crediti ECM. Le iscrizioni senza crediti ECM, compreso il personale delle aziende sponsor, non danno accesso alla registrazione</span><br><br>
         <b>7) Gli attestati sono inviati per email entro 30 giorni dall'evento. E' possibile chiederne gratuitamente copia entro 90 giorni dall'evento. Dopo tale termine, ed entro 5 anni dall'evento, e' possibile richiedere copia del solo attestato ECM; per la ricerca e la segreteria puo' essere richiesto un contributo spese, comunicato prima del rilascio. I crediti acquisiti sono consultabili gratuitamente sul portale Co.Ge.A.P.S. e su myECM.</b>
       </div>
       <div class="chk-row">
@@ -750,6 +754,7 @@
         Ai sensi dell'art. 14 del Regolamento 679/2016/UE, si informa che l'Agenzia Nazionale per i Servizi Sanitari Regionali (AGE.NA.S), in qualità di Titolare del trattamento, tratta i dati personali forniti e liberamente comunicati.<br><br>
         L'Informativa Nazionale Partecipanti corsi ECM è disponibile al seguente link: <a href="https://ecm.agenas.it/privacy-policy" target="_blank">CLICCA QUI</a><br><br>
         <strong>Webinar nella Sala Webinar Sidera:</strong> per gli eventi in modalità webinar l'accesso avviene dal sito Sidera con l'email di iscrizione e una password personale inviata per email, di cui conserviamo solo una versione cifrata. Per verificare la presenza, necessaria all'attribuzione dei crediti, registriamo gli accessi e le conferme di presenza richieste all'ingresso e durante il webinar: orario della richiesta e della risposta, esito, indirizzo IP e tipo di browser. In mancanza di conferma il collegamento viene interrotto; è possibile rientrare confermando di nuovo. I tentativi di accesso sono cancellati dopo 7 giorni, le conferme di presenza sono conservate con la documentazione dell'evento.<br><br>
+        <span class="privacy-video-2027" style="display:none"><strong>Registrazione del webinar:</strong> la sessione è registrata integralmente e la registrazione è conservata per 5 anni a disposizione degli organismi di controllo ECM. È resa disponibile ai partecipanti con crediti ECM che si sono collegati alla diretta, tramite un link personale inviato all'email di iscrizione e attivo fino alle 23:59 del trentesimo giorno successivo alla conclusione dell'evento, in sola visione. Per la visione trattiamo nome ed email (che compaiono in filigrana sul video), la presa d'atto dei divieti di registrazione e diffusione, la sessione di visione attiva e la data dell'ultima visione; questi dati sono conservati con la documentazione dell'evento. La base giuridica è l'adempimento dei requisiti ECM per la formazione a distanza (art. 6.1.c GDPR) e, per quanto non imposto da tali requisiti, il legittimo interesse di Sidera e dei partecipanti alla ripetibilità della fruizione (art. 6.1.f GDPR).<br><br></span>
         <strong>Cancellazione iscrizione all'evento e diritto di cancellazione dei dati (art. 17 GDPR):</strong> L'email di conferma iscrizione contiene un link per annullare la propria iscrizione all'evento, disponibile fino al giorno precedente l'evento per ragioni organizzative (termine operativo di servizio, art. 6.1.b GDPR). Tale diritto contrattuale è <em>distinto e indipendente</em> dal diritto di cancellazione dei propri dati personali ai sensi dell'<strong>art. 17 GDPR</strong>, il quale può essere esercitato <strong>in qualsiasi momento</strong> — anche nelle 24 ore precedenti l'evento — scrivendo a <a href="mailto:direzione@sideraweb.it">direzione@sideraweb.it</a>. La richiesta sarà evasa entro 30 giorni, fatte salve le limitazioni previste dalla legge per il periodo di conservazione obbligatoria (normativa ECM, obblighi fiscali e contabili).
       </div>
       <!-- Testo per NON ECM -->
@@ -759,6 +764,7 @@
         <strong>Diritti dell'interessato:</strong> Ai sensi degli artt. 15-22 GDPR, è possibile esercitare i diritti di accesso, rettifica, cancellazione, limitazione del trattamento e portabilità dei dati scrivendo a: <a href="mailto:direzione@sideraweb.it">direzione@sideraweb.it</a>. La richiesta sarà evasa entro 30 giorni.<br><br>
         <strong>Titolare del trattamento:</strong> Sidera S.r.l., Vicolo Tonale 4, 25032 Chiari (BS), P.IVA 02893270120 — <a href="mailto:direzione@sideraweb.it">direzione@sideraweb.it</a>.<br><br>
         <strong>Webinar nella Sala Webinar Sidera:</strong> per gli eventi in modalità webinar l'accesso avviene dal sito Sidera con l'email di iscrizione e una password personale inviata per email, di cui conserviamo solo una versione cifrata. Per verificare la presenza, necessaria al rilascio dell'attestato di partecipazione, registriamo gli accessi e le conferme di presenza richieste all'ingresso e durante il webinar: orario della richiesta e della risposta, esito, indirizzo IP e tipo di browser. In mancanza di conferma il collegamento viene interrotto; è possibile rientrare confermando di nuovo. I tentativi di accesso sono cancellati dopo 7 giorni, le conferme di presenza sono conservate con la documentazione dell'evento.<br><br>
+        <span class="privacy-video-2027" style="display:none"><strong>Registrazione del webinar:</strong> la registrazione del webinar è resa disponibile ai soli partecipanti con crediti ECM; per le iscrizioni senza crediti ECM non è previsto l'accesso.<br><br></span>
         <strong>Cancellazione iscrizione all'evento e diritto di cancellazione dei dati (art. 17 GDPR):</strong> L'email di conferma iscrizione contiene un link per annullare la propria iscrizione all'evento, disponibile fino al giorno precedente l'evento per ragioni organizzative (termine operativo di servizio). Tale diritto contrattuale è <em>distinto e indipendente</em> dal diritto di cancellazione dei propri dati personali ai sensi dell'<strong>art. 17 GDPR</strong>, il quale può essere esercitato <strong>in qualsiasi momento</strong> — anche nelle 24 ore precedenti l'evento — scrivendo a <a href="mailto:direzione@sideraweb.it">direzione@sideraweb.it</a>. La richiesta sarà evasa entro 30 giorni.
       </div>
       <div class="chk-row">
@@ -1204,6 +1210,7 @@ async function init() {
     document.getElementById('evt-meta').textContent = metaParts.join('  |  ');
 
     isWebinar = /webinar/i.test(ev.luogo || '');
+    _videoRegime2027(ev);
     // Sponsor, professioni, quote e counts
     cfgSponsor     = (d.sponsor     || '').split('|').map(s => s.trim()).filter(Boolean);
     cfgProfessioni = (d.professioni || '').split('|').map(s => s.trim()).filter(Boolean);
@@ -1334,6 +1341,18 @@ async function verOtp() {
 // ─────────────────────────────────────────────────────────────────────────────
 // STEP 2 — SCELTA TIPO ISCRIZIONE
 // ─────────────────────────────────────────────────────────────────────────────
+// v433.0 — webinar dal 2027: registrazione a tutti i discenti ECM collegati, 30 giorni
+// dalla fine; niente video per le iscrizioni senza crediti. Anno = ultimo anno nella data
+// dell'evento (la data di fine), come la scadenza calcolata su Hostinger.
+function _videoRegime2027(ev) {
+  const anni = String(ev.date || '').match(/\b(20\d\d)\b/g) || [];
+  const r27 = isWebinar && anni.length > 0 && Number(anni[anni.length - 1]) >= 2027;
+  document.getElementById('regola6-2026').style.display = r27 ? 'none' : 'inline';
+  document.getElementById('regola6-2027').style.display = r27 ? 'inline' : 'none';
+  document.getElementById('noecm-no-video').style.display = r27 ? 'block' : 'none';
+  document.querySelectorAll('.privacy-video-2027').forEach(x => { x.style.display = r27 ? 'inline' : 'none'; });
+}
+
 function selChoice(tipo) {
   // 'FARMA' e 'NON_ECM' sono entrambe iscrizioni NON ECM: cambia solo il gruppo
   tipoIscrizione = (tipo === 'ECM') ? 'ECM' : 'NON_ECM';
