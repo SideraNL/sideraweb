@@ -216,7 +216,7 @@
         <label for="chk-no-piva">
           <b>Dichiaro</b> di non essere titolare di Partita IVA e che il compenso
           sopra indicato è soggetto alla <b>sola ritenuta d'acconto del 20%</b>
-          (art. 25 DPR 600/1973). Se la Sua situazione fiscale è diversa, non
+          (<span id="rif-ritenuta">art. 25 DPR 600/1973</span>). Se la Sua situazione fiscale è diversa, non
           prosegua e contatti Sidera prima di inviare il modulo.
         </label>
       </div>
@@ -274,6 +274,15 @@ function toItalianDate(iso) {
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
 }
+
+// Dal 01/01/2027 l'art. 25 DPR 600/1973 è l'art. 38 D.Lgs. 33/2025: conta la data
+// della notula; senza data vale oggi, come nel PDF (contratti_notula.py, _rif_ritenuta).
+function aggiornaRifRitenuta() {
+  const anno = Number(($('f-data').value || '').slice(0, 4)) || new Date().getFullYear();
+  $('rif-ritenuta').textContent = anno >= 2027 ? 'art. 38 D.Lgs. 33/2025' : 'art. 25 DPR 600/1973';
+}
+['input', 'change'].forEach(e => $('f-data').addEventListener(e, aggiornaRifRitenuta));
+aggiornaRifRitenuta();
 
 function populate(data) {
   const ev = data.evento || {};
