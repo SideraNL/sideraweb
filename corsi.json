@@ -1,26 +1,5 @@
 [
   {
-    "idPgt": "1356",
-    "luogo": "LECCO",
-    "data": "16/12/2026",
-    "titolo": "IL RUOLO STRATEGICO DEL GRUPPO MULTIDISCIPLINARE",
-    "backend": "hostinger",
-    "orari": [
-      {
-        "giorno": "1",
-        "data": "16/12/2026",
-        "ora_in": "13:30",
-        "ora_out": "19:00",
-        "pause": [
-          {
-            "in": "16:30",
-            "out": "16:45"
-          }
-        ]
-      }
-    ]
-  },
-  {
     "idPgt": "1362",
     "luogo": "CATANIA",
     "data": "12/02/2027",
