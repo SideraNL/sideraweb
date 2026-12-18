@@ -1,11 +1,5 @@
 [
   {
-    "idPgt": "1362",
-    "luogo": "CATANIA",
-    "data": "12/02/2027",
-    "titolo": ""
-  },
-  {
     "idPgt": "1367",
     "luogo": "",
     "data": "12/02/2027",
@@ -16,12 +10,6 @@
     "luogo": "ALESSANDRIA",
     "data": "04/03/2027",
     "titolo": "FAST LAI, UN ANNO DOPO"
-  },
-  {
-    "idPgt": "1375",
-    "luogo": "MILANO",
-    "data": "10/03/2027",
-    "titolo": "CONNESSIONI CHE CURANO"
   },
   {
     "idPgt": "1366",
@@ -42,10 +30,37 @@
     "titolo": "FORUM OF ADVANCED TRAINING IN PSYCHIATRY"
   },
   {
+    "idPgt": "1362",
+    "luogo": "CESANO MADERNO",
+    "data": "28/04/2027",
+    "titolo": "FAST LAI, UN ANNO DOPO",
+    "orari": [
+      {
+        "giorno": "1",
+        "data": "28/04/2027",
+        "ora_in": "18:30",
+        "ora_out": "20:30",
+        "pause": []
+      }
+    ]
+  },
+  {
     "idPgt": "1363",
     "luogo": "NAPOLI",
     "data": "01/05/2027",
     "titolo": ""
+  },
+  {
+    "idPgt": "1378",
+    "luogo": "GENOVA",
+    "data": "04/05/2027",
+    "titolo": ""
+  },
+  {
+    "idPgt": "1375",
+    "luogo": "MANTOVA",
+    "data": "11/05/2027",
+    "titolo": "FAST LAI, UN ANNO DOPO"
   },
   {
     "idPgt": "1374",
