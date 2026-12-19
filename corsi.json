@@ -9,7 +9,17 @@
     "idPgt": "1370",
     "luogo": "ALESSANDRIA",
     "data": "04/03/2027",
-    "titolo": "FAST LAI, UN ANNO DOPO"
+    "titolo": "FAST LAI, UN ANNO DOPO",
+    "backend": "hostinger",
+    "orari": [
+      {
+        "giorno": "1",
+        "data": "04/03/2027",
+        "ora_in": "18:30",
+        "ora_out": "20:30",
+        "pause": []
+      }
+    ]
   },
   {
     "idPgt": "1366",
