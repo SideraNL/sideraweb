@@ -73,6 +73,7 @@ h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
 
 /* ── Home ────────────────────────────────────────────────────────────── */
 .hero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
+.hero > .nav { width: 100%; }
 .hero-main { position: relative; flex-grow: 1; display: flex; align-items: center; }
 .hero-main .wrap { width: 100%; padding-top: 48px; padding-bottom: 64px; }
 .hero h1 { font-size: 72px; line-height: 1.02; font-weight: 600; letter-spacing: -0.035em; }

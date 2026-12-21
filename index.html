@@ -10,10 +10,58 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/sidera.css">
+  <!-- NATALE 2026: auguri a tutto schermo fino al 02/01/2027 compreso, poi torna da solo il lago.
+       Per toglierlo del tutto: eliminare i blocchi NATALE e img/auguri_natale_2026.* -->
+  <script>
+    if (new Date() < new Date('2027-01-03T00:00:00+01:00')) document.documentElement.classList.add('natale');
+  </script>
+  <style>
+    .solo-natale { display: none; }
+    .natale .solo-natale { display: inline-flex; }
+    .natale .hero { background: #050A1E; }
+    .natale .hero .nav { width: 100%; z-index: 2; }
+    .natale .top-video { object-position: center; }
+    @media (max-aspect-ratio: 8/5) { .natale .top-video { object-position: 25% center; } }
+    .natale .top-veil { background: linear-gradient(180deg, rgba(5,10,30,0.55) 0%, rgba(5,10,30,0) 18%, rgba(5,10,30,0) 74%, rgba(5,10,30,0.70) 100%); }
+    .natale .hero-main { align-items: flex-end; }
+    .natale .hero-main .wrap { padding-top: 0; padding-bottom: 24px; }
+    .natale .hero-main .wrap > div { max-width: none !important; }
+    .natale .hero-actions { margin-top: 0; }
+    .natale .hero-actions .btn-ghost { background: rgba(5,10,30,0.45); }
+    .natale .solo-natale { margin-left: auto; }
+    /* Computer: le scritte sono quelle del video, il titolo resta per i lettori di schermo */
+    @media (min-aspect-ratio: 701/500) {
+      .natale .hero h1, .natale .hero .eyebrow, .natale .hero-lead {
+        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+      }
+    }
+    /* Telefono e tablet in verticale: video intero in larghezza, testo sotto */
+    @media (max-aspect-ratio: 7/5) {
+      .natale .hero > .nav { order: -1; }
+      .natale .top-video { position: relative; height: auto; aspect-ratio: 16 / 9; flex: none; }
+      .natale .top-veil { display: none; }
+      .natale .hero-main { align-items: flex-start; }
+      .natale .hero-main .wrap { padding-top: 32px; padding-bottom: 40px; }
+      .natale .hero-actions { margin-top: 28px; }
+      .natale .solo-natale { margin-left: 0; }
+    }
+  </style>
+  <!-- /NATALE 2026 -->
 </head>
 <body>
   <div class="top hero">
     <video class="top-video" src="img/sfondo_lago.mp4" poster="img/sfondo_lago.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
+    <!-- NATALE 2026 -->
+    <script>
+      if (document.documentElement.classList.contains('natale')) (function () {
+        var v = document.querySelector('.top-video');
+        v.poster = 'img/auguri_natale_2026.jpg';
+        v.src = 'img/auguri_natale_2026.mp4';
+        v.removeAttribute('aria-hidden');
+        v.setAttribute('aria-label', 'Video di auguri: Buon Natale e un 2027 di luce e di speranza, da tutti noi di Sidera');
+      })();
+    </script>
+    <!-- /NATALE 2026 -->
     <div class="top-veil" aria-hidden="true"></div>
 
     <header class="wrap nav">
@@ -37,6 +85,7 @@
           <div class="hero-actions">
             <a class="btn btn-light" href="corsi.html">Scopri i corsi</a>
             <a class="btn btn-ghost" href="regolamento.html">Regolamento</a>
+            <button class="btn btn-ghost solo-natale" id="natale-audio" type="button">🔊 Ascolta</button><!-- NATALE 2026 -->
           </div>
         </div>
       </div>
@@ -56,5 +105,17 @@
     </footer>
   </div>
   <script src="js/sidera.js"></script>
+  <!-- NATALE 2026 -->
+  <script>
+    (function () {
+      var v = document.querySelector('.top-video'), b = document.getElementById('natale-audio');
+      b.addEventListener('click', function () {
+        if (v.muted) { v.currentTime = 0; v.muted = false; v.play(); }
+        else v.muted = true;
+        b.textContent = v.muted ? '🔊 Ascolta' : '🔇 Togli audio';
+      });
+    })();
+  </script>
+  <!-- /NATALE 2026 -->
 </body>
 </html>
