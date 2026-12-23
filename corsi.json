@@ -71,6 +71,7 @@
     "luogo": "MANTOVA",
     "data": "11/05/2027",
     "titolo": "FAST LAI, UN ANNO DOPO",
+    "backend": "hostinger",
     "orari": [
       {
         "giorno": "1",
