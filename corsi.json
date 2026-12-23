@@ -70,7 +70,16 @@
     "idPgt": "1375",
     "luogo": "MANTOVA",
     "data": "11/05/2027",
-    "titolo": "FAST LAI, UN ANNO DOPO"
+    "titolo": "FAST LAI, UN ANNO DOPO",
+    "orari": [
+      {
+        "giorno": "1",
+        "data": "11/05/2027",
+        "ora_in": "18:30",
+        "ora_out": "20:30",
+        "pause": []
+      }
+    ]
   },
   {
     "idPgt": "1374",
