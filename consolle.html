@@ -194,7 +194,6 @@
 
 <script>
 // ── CONFIG ──
-const GAS_URL = "https://script.google.com/macros/s/AKfycbwsFIxxUICpKrDwixE0EnAS7sqz6c2k0vlmmByjyWMD2d1SxSvzC_XJvOOo5WdDiHsu/exec";
 const params = new URLSearchParams(window.location.search);
 let corso = params.get('corso');
 
@@ -212,11 +211,7 @@ const TOKEN = (params.get('t') || '').trim();
 // Il server accetta test e CS solo con questo (v397.5).
 let SESSION_T = TOKEN;
 
-// ── Backend bilingue (Fase D): default Google (GAS), Hostinger se ?backend=hostinger ──
-// Il contratto degli endpoint Hostinger è 1:1 con le action GAS (info/otp/verify/
-// submitTest/submitCs), stessi parametri e stesse risposte → cambia solo la URL.
-const BACKEND = (params.get('backend') || '').toLowerCase();
-const IS_HOSTINGER = BACKEND === 'hostinger' || !!TOKEN;
+// ── Backend: solo sideraecm.eu (v438.3, niente piu' Google) ──
 const HOST_BASE = "https://sideraecm.eu";
 const HOST_MAP = { info:'test_info.php', otp:'test_otp.php', verify:'test_verify.php',
                    resolve:'test_resolve.php',
@@ -304,31 +299,23 @@ function showView(name) {
   const el = document.getElementById('view-' + name);
   if (el) el.classList.remove('hidden');
 }
-async function gasGet(params) {
-  if (IS_HOSTINGER) {
-    const action = params.action;
-    const q = Object.assign({}, params); delete q.action;
-    if (!q.idpgt) q.idpgt = q.corso || corso;
-    const url = HOST_BASE + '/' + (HOST_MAP[action] || '') + '?' + new URLSearchParams(q).toString();
-    const r = await fetch(url); return r.json();
-  }
-  const url = GAS_URL + '?' + new URLSearchParams(params).toString();
+async function apiGet(params) {
+  const action = params.action;
+  const q = Object.assign({}, params); delete q.action;
+  if (!q.idpgt) q.idpgt = q.corso || corso;
+  const url = HOST_BASE + '/' + (HOST_MAP[action] || '') + '?' + new URLSearchParams(q).toString();
   const r = await fetch(url); return r.json();
 }
-async function gasPost(action, body) {
-  if (IS_HOSTINGER) {
-    const b = Object.assign({}, body); if (!b.idpgt) b.idpgt = b.corso || corso;
-    // Il token accompagna sempre l'invio: lato server è LUI a stabilire chi sta
-    // rispondendo e per quale corso, non i campi che parte da qui. Così una pagina
-    // aperta col link personale non può salvare a nome di un altro nemmeno se
-    // qualcuno le cambia i dati sotto il naso.
-    if (SESSION_T) b.t = SESSION_T;
-    // text/plain: niente preflight (come GAS); il backend legge comunque il JSON da php://input.
-    const r = await fetch(HOST_BASE + '/' + (HOST_MAP[action] || ''),
-      { method:'POST', headers:{'Content-Type':'text/plain'}, body: JSON.stringify(b) });
-    return r.json();
-  }
-  const r = await fetch(GAS_URL + '?action=' + action, { method:'POST', headers:{'Content-Type':'text/plain'}, body: JSON.stringify(body) });
+async function apiPost(action, body) {
+  const b = Object.assign({}, body); if (!b.idpgt) b.idpgt = b.corso || corso;
+  // Il token accompagna sempre l'invio: lato server è LUI a stabilire chi sta
+  // rispondendo e per quale corso, non i campi che parte da qui. Così una pagina
+  // aperta col link personale non può salvare a nome di un altro nemmeno se
+  // qualcuno le cambia i dati sotto il naso.
+  if (SESSION_T) b.t = SESSION_T;
+  // text/plain: niente preflight (come GAS); il backend legge comunque il JSON da php://input.
+  const r = await fetch(HOST_BASE + '/' + (HOST_MAP[action] || ''),
+    { method:'POST', headers:{'Content-Type':'text/plain'}, body: JSON.stringify(b) });
   return r.json();
 }
 
@@ -347,7 +334,7 @@ function _schermataChiuso() {
     '<div style="max-width:560px;margin:60px auto;padding:40px 30px;background:#fff;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.08);text-align:center">' +
     '<div style="font-size:48px;margin-bottom:12px">⏱️</div>' +
     '<h3 style="color:#b91c1c;margin:0 0 10px 0">Termini di risposta scaduti</h3>' +
-    '<p style="color:#475569;margin:0">L\'accesso al modulo per il corso <b>' + (corso || '') + '</b> non è più disponibile.</p>' +
+    '<p style="color:#475569;margin:0">L\'accesso al modulo per il corso <b>' + _csEsc(corso || '') + '</b> non è più disponibile.</p>' +
     '</div>';
 }
 // Entra nella dashboard con i dati già risolti. È lo stesso punto d'arrivo dell'OTP:
@@ -363,7 +350,7 @@ function _entraNellaDashboard(r) {
 }
 // Vecchia strada: intestazione dell'evento + schermata di richiesta OTP.
 async function _avviaConOtp(avviso) {
-  META = await gasGet({action:'info', corso});
+  META = await apiGet({action:'info', corso});
   if (!META.ok) {
     loading(false);
     if (META.chiuso) { _schermataChiuso(); return; }
@@ -378,7 +365,7 @@ window.onload = async () => {
   loading(true);
   try {
     if (TOKEN) {
-      const r = await gasGet({action:'resolve', t: TOKEN});
+      const r = await apiGet({action:'resolve', t: TOKEN});
       if (r && r.ok) {
         corso = r.corso || r.idpgt || corso;
         META = r.meta || {};
@@ -411,7 +398,7 @@ async function requestOtp() {
   if (!email) { showMsg('Inserisci email', 'err'); return; }
   const btn = document.getElementById('btn-req-otp'); btn.disabled = true; btn.innerText = 'Invio...';
   try {
-    const r = await gasGet({action:'otp', corso, email});
+    const r = await apiGet({action:'otp', corso, email});
     if (!r.ok) { showMsg(r.error || 'Errore', 'err'); btn.disabled = false; btn.innerText = 'Richiedi Codice di Verifica'; return; }
     USER_EMAIL = email;
     document.getElementById('otp-step-1').classList.add('hidden');
@@ -424,7 +411,7 @@ async function verifyOtp() {
   if (!code) { showMsg('Inserisci codice', 'err'); return; }
   loading(true);
   try {
-    const r = await gasGet({action:'verify', corso, email: USER_EMAIL, otp: code});
+    const r = await apiGet({action:'verify', corso, email: USER_EMAIL, otp: code});
     if (!r.ok) { loading(false); showMsg(r.error || 'Codice errato', 'err'); return; }
     if (r.t) SESSION_T = r.t;
     loading(false);
@@ -678,7 +665,7 @@ async function cs27Invia() {
   const btn = document.getElementById('cs27-invia'); btn.disabled = true;
   loading(true);
   try {
-    const r = await gasPost('submitCs', {corso, email: USER_EMAIL, answers: ans});
+    const r = await apiPost('submitCs', {corso, email: USER_EMAIL, answers: ans});
     loading(false);
     if (!r || !r.ok) { btn.disabled = false; showMsg((r && r.error) || 'Invio non riuscito: riprova.', 'err'); return; }
     APP.status.csDone = true;
@@ -757,7 +744,7 @@ function handleCsNext() {
 async function submitCs() {
   loading(true); showView('loading');
   try {
-    const r = await gasPost('submitCs', {corso, email: USER_EMAIL, answers: csAnswers});
+    const r = await apiPost('submitCs', {corso, email: USER_EMAIL, answers: csAnswers});
     loading(false);
     // v430.7 — prima si dichiarava «CS Completata» anche quando il server rifiutava
     // (risposte incomplete, termini scaduti, sessione non valida, gia' compilata)
@@ -833,7 +820,7 @@ async function submitTest(force) {
   clearInterval(timerInterval); localStorage.removeItem('ecm_end_' + corso);
   loading(true); showView('loading');
   try {
-    const r = await gasPost('submitTest', {corso, userData: APP.userData, answers: tAnswers});
+    const r = await apiPost('submitTest', {corso, userData: APP.userData, answers: tAnswers});
     loading(false); APP.status.testDone = true;
     const pct = Math.round((r.score/r.total)*100);
     let html = '';

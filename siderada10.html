@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#004aad">
   <title>SideraDA10</title>
   <link rel="icon" href="img/favicon.ico">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link href="css/font-roboto.css" rel="stylesheet">
+  <link href="css/font-icone.css" rel="stylesheet">
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
@@ -467,7 +467,6 @@
    PAX: verifica CF contro lista iscritti
    ======================================================== */
 
-const GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbzxDPL5nOTryyxaWDfs43dVPFYD4vFhIoQPd5umPGSJYj8OUs4bHvfSYecuMDYbJaF7/exec";
 // v3.1 — iscritti degli eventi nati su Hostinger (niente foglio R Google).
 // Le scansioni IN/OUT vanno sempre al GAS (foglio DA).
 const HOSTINGER_PAX = "https://sideraecm.eu/siderada_pax.php";
@@ -741,10 +740,7 @@ function caricaPax(ssId) {
   document.querySelectorAll('.scanner-wrap').forEach(el => el.classList.add('active'));
   document.getElementById('btn-scan').disabled = true;
 
-  const url = ssId === SRC_HOSTINGER
-    ? HOSTINGER_PAX + '?idpgt=' + encodeURIComponent(currentProject) +
-      '&pin=' + encodeURIComponent(authPin)
-    : GAS_ENDPOINT + '?action=pax&ssId=' + encodeURIComponent(ssId) +
+  const url = HOSTINGER_PAX + '?idpgt=' + encodeURIComponent(currentProject) +
       '&pin=' + encodeURIComponent(authPin);
   fetchT(url, { redirect: 'follow' })
     .then(r => r.json())
