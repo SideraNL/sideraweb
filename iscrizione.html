@@ -261,7 +261,7 @@
       <div id="avviso-posti" style="background:#fff8e1;border:1px solid #ffc107;border-radius:8px;padding:16px 18px;margin-bottom:16px">
         <div id="avviso-posti-testo" style="font-size:.88rem;color:#444;line-height:1.6"></div>
       </div>
-      <button class="btn-prim" onclick="showStep('s-otp')">Prosegui →</button>
+      <button class="btn-prim" onclick="primoPasso()">Prosegui →</button>
     </div>
 
     <!-- ── STEP 1: OTP ─────────────────────────────────────────────────────── -->
@@ -698,6 +698,7 @@ let cfgNonEcmEnabled = true;   // default retrocompat: legacy events = abilitato
 // _nonEcmCanali(): da Hostinger arriva gia' risolto, dal backend GAS (eventi legacy)
 // i due canali condividono interruttore e tetto come prima.
 let cfgCanali = null;
+let cfgProfilo = false;  // corso col profilo SideraECM: chi vuole i crediti va su profilo.html
 let gruppoNonEcm = '';   // 'FARMA' | 'SPEC' | 'ALTRO' (solo con tipoIscrizione NON_ECM)
 const PROF_FARMA = 'DIPENDENTE / COLLABORATORE DI AZIENDA FARMACEUTICA O BIOMEDICALE';
 const PROF_ALTRO = 'ALTRO NON ECM';
@@ -1047,7 +1048,8 @@ async function init() {
 
     // Se ci sono posti esauriti da segnalare, mostra prima lo step avviso; altrimenti vai direttamente all'OTP
     const hasWarning = buildClosedWarning();
-    showStep(hasWarning ? 's-avviso' : 's-otp');
+    cfgProfilo = d.profilo === true;
+    if (hasWarning) showStep('s-avviso'); else primoPasso();
   } catch (e) {
     document.getElementById('s-error-msg').textContent = 'Errore di connessione: ' + e.message;
     showStep('s-error');
@@ -1073,6 +1075,10 @@ function _otpConnErrMsg(e) {
   return 'Errore di connessione: ' + e.message + '. Controlla la connessione e riprova.';
 }
 
+// Col profilo la scelta viene prima dell'email: chi vuole i crediti il codice lo riceve di la'.
+function primoPasso() { showStep(cfgProfilo ? 's-choice' : 's-otp'); }
+function dopoOtp() { if (cfgProfilo && tipoIscrizione === 'NON_ECM') _confirmNonECM(); else showStep('s-choice'); }
+
 async function reqOtp() {
   const email = document.getElementById('u-email').value.trim();
   if (!email || !email.includes('@') || !email.includes('.')) {
@@ -1088,7 +1094,7 @@ async function reqOtp() {
       if (d.devBypass) {
         emailVerificata = email;
         spin(btn, false);
-        showStep('s-choice');
+        dopoOtp();
         return;
       }
       document.getElementById('otp-email-shown').textContent = email;
@@ -1123,7 +1129,7 @@ async function verOtp() {
     const d = await hostingerPost('verifyOtp', { email, otp, idpgt: idPgt });
     if (d.ok) {
       emailVerificata = email;
-      showStep('s-choice');
+      dopoOtp();
     } else {
       showMsg('msg-otp', '❌ ' + (d.error || 'Codice OTP errato o scaduto. Richiedine uno nuovo.'), 'err');
     }
@@ -1185,7 +1191,9 @@ function updateBadgeTipo() {
 
 function goFromChoice() {
   if (!tipoIscrizione) { showMsg('msg-choice', 'Seleziona un tipo di iscrizione.', 'err'); return; }
-  if (tipoIscrizione === 'ECM') {
+  if (tipoIscrizione === 'ECM' && cfgProfilo) {
+    window.location.href = HOSTINGER_BASE + '/profilo.html?id=' + encodeURIComponent(idPgt) + '&token=' + encodeURIComponent(EVENT_TOKEN);
+  } else if (tipoIscrizione === 'ECM') {
     showManualEntry();
   } else {
     // NON ECM: chiedi conferma esplicita prima di procedere
@@ -1213,6 +1221,7 @@ function goFromChoice() {
 
 function _confirmNonECM() {
   hideMsg('msg-choice');
+  if (cfgProfilo && !emailVerificata) { showStep('s-otp'); return; }
   document.getElementById('ana-ecm').style.display = 'none';
   document.getElementById('ana-noecm').style.display = 'block';
   omonimoConfermato = false;
@@ -1476,9 +1485,22 @@ async function goFromManual(btn) {
       showMsg('msg-manual', '<strong>⚠️ Già iscritto</strong><br>Risulti già iscritto a questo corso con questo Codice Fiscale.', 'err');
       spin(btn, false); return;
     }
+    if (d.comune) {
+      // Un errore nel codice del comune da' un codice fiscale valido, ma di un'altra persona.
+      spin(btn, false);
+      showMsg('msg-manual', 'Dal codice fiscale risulti ' + (sesso === 'F' ? 'nata' : 'nato') + ' il <strong>' + dataNascita + '</strong> a <strong>' + d.comune.replace(/[<>&"]/g, '') + '</strong>. È giusto?'
+        + '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn-prim" style="flex:1" onclick="hideMsg(\'msg-manual\');goToAna()">Sì, è giusto</button>'
+        + '<button type="button" class="btn-sec" style="flex:1" onclick="comuneSbagliato()">No</button></div>', 'info');
+      return;
+    }
   } catch (e) { /* rete: non blocca, il server ricontrolla all'invio */ }
   spin(btn, false);
   goToAna();
+}
+
+function comuneSbagliato() {
+  showMsg('msg-manual', '⚠️ Allora nel codice fiscale c\'è un errore: ricontrollalo carattere per carattere sulla tessera sanitaria.', 'err');
+  document.getElementById('m-cf').focus();
 }
 
 function goToAna() {
