@@ -375,6 +375,14 @@ window.onload = async () => {
         return;
       }
       if (r && r.chiuso) { loading(false); _schermataChiuso(); return; }
+      if (r && r.verifica) {
+        loading(false);
+        document.querySelector('.main-container').innerHTML =
+          '<h4 class="text-center mt-4">Ci serve un tuo chiarimento</h4>' +
+          '<p class="text-center">Ti abbiamo scritto per la professione indicata nel tuo profilo. Appena rispondi, il test ECM si apre da questo stesso link.</p>' +
+          '<p class="text-center"><a class="btn btn-primary" href="https://sideraecm.eu/profilo.html">Apri il mio profilo</a></p>';
+        return;
+      }
       // Token non riconosciuto: se il link porta anche il corso si torna all'OTP,
       // altrimenti non c'è nulla su cui ripiegare e va detto chiaramente.
       if (!corso) {
