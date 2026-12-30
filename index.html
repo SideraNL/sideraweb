@@ -45,7 +45,7 @@
     }
   </style>
   <!-- /NATALE 2026 -->
-  <!-- AVVISO DATI 2024: finestra e link in fondo fino al 15/01/2027 compreso, poi spariscono da soli.
+  <!-- AVVISO DATI 2024: finestra fino al 15/01/2027 compreso, link in fondo fino al 30/01/2027 compreso, poi spariscono da soli.
        Per toglierlo del tutto: eliminare i blocchi AVVISO DATI 2024 -->
   <style>
     .avviso-dati { width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 0; border: 0; border-top: 6px solid var(--star); border-radius: var(--radius); background: var(--white); color: var(--text); box-shadow: 0 24px 70px rgba(5,10,30,0.45); font-size: 16px; line-height: 1.55; }
@@ -145,14 +145,14 @@
   <script>
     (function () {
       var d = document.getElementById('avviso-dati'), l = document.getElementById('avviso-dati-link'), K = 'sidera_avviso_dati_2024';
-      if (new Date() >= new Date('2027-01-16T00:00:00+01:00') || !d.showModal) return;
+      var ora = new Date(); if (ora >= new Date('2027-01-31T00:00:00+01:00') || !d.showModal) return;
       function apri() { d.showModal(); d.scrollTop = 0; }
       l.hidden = false;
       l.addEventListener('click', function (e) { e.preventDefault(); apri(); });
       document.getElementById('avviso-dati-ok').addEventListener('click', function () { d.close(); });
       d.addEventListener('close', function () { try { localStorage.setItem(K, '1'); } catch (e) {} });
       var visto = false; try { visto = localStorage.getItem(K) === '1'; } catch (e) {}
-      if (!visto) apri();
+      if (!visto && ora < new Date('2027-01-16T00:00:00+01:00')) apri();
     })();
   </script>
   <!-- /AVVISO DATI 2024 -->
