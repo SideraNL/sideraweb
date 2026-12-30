@@ -1,6 +1,6 @@
 // static/js/contratto-form.js — form pubblico Fase 2 (contratto.html)
 // v306.9: estratto dal <script> inline di contratto.html (era 3320 righe) per R09.
-// Motore multi-step del form relatore: state/nav, IBAN, CF, opzione art.3 AUT,
+// Motore multi-step del form relatore: state/nav, CF, opzione art.3 AUT,
 // CDI/CV semplificato, modale azienda (cm*), modale ECM (em*).
 
 // ── Backend: sideraecm.eu (tabella contratti_link) ────────────────────────
@@ -22,7 +22,7 @@ const FIELDS = [
   'titolo','cognome','nome','cf','nato_il','nato_a','provincia',
   'indirizzo','cap','citta','cellulare','email',
   'ente','pec','qualifica','specialita','occupazione',
-  'iban','partita_iva',
+  'partita_iva',
 ];
 
 // 110 province italiane + EE = Estero
@@ -50,7 +50,7 @@ const STEP_NAMES = {
   '1': 'Dati anagrafici',
   '2': 'Residenza e contatti',
   '3': 'Attività professionale',
-  '4': 'Dati fiscali e bancari',
+  '4': 'Dati fiscali',
   '5': 'Autorizzazione (ART. 3)',
   '6': 'ART. 3 BIS — Pagamento e documentazione',
   'cv': 'Curriculum',
@@ -219,7 +219,7 @@ async function init() {
     });
   }
 
-  // v140.8 — Auto-uppercase su tutti i campi testuali (esclude email, telefono, numerici, IBAN già gestito).
+  // v140.8 — Auto-uppercase su tutti i campi testuali (esclude email, telefono, numerici).
   // Delega globale: cattura anche input dinamici (modale azienda, ecc.).
   document.addEventListener('input', (e) => {
     const t = e.target;
@@ -366,13 +366,11 @@ function populate(data) {
   // blocca il next se nessuno è selezionato. Niente updateOpzione() qui: se
   // serve aggiornare UI (es. step BIS/TER) lo farà l'onchange dei radio.
 
-  // v120.5 — Salva info contratto (importo + straniero) per la logica IBAN
+  // Info contratto (importo + straniero)
   const contr = data.contratto || {};
   CONTRATTO_INFO.importo = parseFloat(String(contr.importo || '0').replace(',', '.')) || 0;
   CONTRATTO_INFO.straniero = !!contr.straniero;
-  // Aggiorna obbligatorietà visiva del campo IBAN e re-valida se già compilato
-  updateIbanRequiredMark();
-  if ($('f-iban').value) onIbanInput();
+  aggiornaSezionePagamento();
 
   // v141.1 — Per stranieri il bottone "Estrai dati" non ha senso (CF italiano assente).
   // Nascondi bottone + hint; i campi anagrafici restano sempre editabili.
@@ -384,203 +382,22 @@ function populate(data) {
   }
 }
 
-// v120.5 — Stato globale per logica IBAN obbligatorio
+// Stato globale: importo e relatore straniero
 const CONTRATTO_INFO = { importo: 0, straniero: false };
 
-// ─── IBAN: validazione live e gestione obbligatorietà ────────────────────
-// Algoritmo identico a utils/iban_validator.py (Python). Ritorna {ok, code, msg}.
-
-const _IBAN_LENGTHS = {
-  AD:24, AE:23, AL:28, AT:20, AZ:28, BA:20, BE:16, BG:22, BH:22, BR:29,
-  CH:21, CR:22, CY:28, CZ:24, DE:22, DK:18, DO:28, EE:20, ES:24, FI:18,
-  FO:18, FR:27, GB:22, GE:22, GI:23, GL:18, GR:27, GT:28, HR:21, HU:28,
-  IE:22, IL:23, IS:26, IT:27, JO:30, KW:30, KZ:20, LB:28, LC:32, LI:21,
-  LT:20, LU:20, LV:21, MC:27, MD:24, ME:22, MK:19, MR:27, MT:31, MU:30,
-  NL:18, NO:15, PK:24, PL:28, PS:29, PT:25, QA:29, RO:24, RS:22, SA:24,
-  SC:31, SE:24, SI:19, SK:24, SM:27, TL:23, TN:24, TR:26, UA:29, VA:22,
-  VG:24, XK:20,
-};
-
-const _CIN_DISPARI = {
-  '0':1,'1':0,'2':5,'3':7,'4':9,'5':13,'6':15,'7':17,'8':19,'9':21,
-  'A':1,'B':0,'C':5,'D':7,'E':9,'F':13,'G':15,'H':17,'I':19,'J':21,
-  'K':2,'L':4,'M':18,'N':20,'O':11,'P':3,'Q':6,'R':8,'S':12,'T':14,
-  'U':16,'V':10,'W':22,'X':25,'Y':24,'Z':23,
-};
-
-function _cinPari(ch) {
-  if (ch >= '0' && ch <= '9') return ch.charCodeAt(0) - 48;
-  return ch.charCodeAt(0) - 65;  // A=0..Z=25
-}
-
-function _cinItaliano(abiCabCc) {
-  let total = 0;
-  for (let i = 0; i < abiCabCc.length; i++) {
-    const ch = abiCabCc[i];
-    if ((i + 1) % 2 === 1) total += (_CIN_DISPARI[ch] || 0);
-    else                   total += _cinPari(ch);
-  }
-  return String.fromCharCode(65 + (total % 26));
-}
-
-function _checkIso97(iban) {
-  // Sposta i primi 4 char in coda, sostituisce A=10..Z=35, mod 97 == 1
-  const re = iban.slice(4) + iban.slice(0, 4);
-  let big = '';
-  for (const ch of re) {
-    if (ch >= '0' && ch <= '9') big += ch;
-    else big += String(ch.charCodeAt(0) - 55);  // A=10..Z=35
-  }
-  // BigInt per sicurezza (anche se i mod 97 step-by-step bastano)
-  try {
-    return BigInt(big) % 97n === 1n;
-  } catch (e) {
-    // Fallback step-by-step se BigInt non disponibile
-    let r = 0;
-    for (const d of big) r = (r * 10 + parseInt(d, 10)) % 97;
-    return r === 1;
-  }
-}
-
-function normalizeIban(s) {
-  return (s || '').replace(/\s+/g, '').toUpperCase();
-}
-
-function validateIban(iban) {
-  const s = normalizeIban(iban);
-  if (!s) return { ok: false, code: 'empty', msg: 'IBAN vuoto' };
-  if (!/^[A-Z0-9]+$/.test(s))
-    return { ok: false, code: 'format', msg: 'L\'IBAN contiene caratteri non ammessi (solo lettere A-Z e cifre 0-9)' };
-  if (s.length < 4) return { ok: false, code: 'country', msg: 'IBAN troppo corto' };
-  const country = s.slice(0, 2);
-  if (!/^[A-Z]{2}$/.test(country))
-    return { ok: false, code: 'country', msg: 'I primi 2 caratteri devono essere il codice paese (lettere)' };
-  const expectedLen = _IBAN_LENGTHS[country];
-  if (expectedLen && s.length !== expectedLen)
-    return { ok: false, code: 'length', msg: `L'IBAN ${country} deve avere ${expectedLen} caratteri (ricevuti ${s.length})` };
-  if (country === 'IT') {
-    if (s.length !== 27)
-      return { ok: false, code: 'length', msg: `L'IBAN italiano deve avere 27 caratteri (ricevuti ${s.length})` };
-    const cinAtteso = s[4];
-    if (!/^[A-Z]$/.test(cinAtteso))
-      return { ok: false, code: 'format', msg: 'Il 5° carattere (CIN) deve essere una lettera A-Z' };
-    const cinCalc = _cinItaliano(s.slice(5));
-    if (cinCalc !== cinAtteso)
-      return { ok: false, code: 'cin', msg: `CIN errato: il 5° carattere è '${cinAtteso}', dovrebbe essere '${cinCalc}'. Verificare l'IBAN.` };
-  }
-  if (!_checkIso97(s))
-    return { ok: false, code: 'iso97', msg: 'Checksum ISO mod97 non valido. L\'IBAN è formalmente sbagliato — verificare le cifre di controllo (caratteri 3-4).' };
-  return { ok: true, code: 'valid', msg: 'IBAN valido' };
-}
-
-// v318.5 — Metodo di pagamento: scelta esplicita del relatore (radio
-// `metodo_pagamento`, Step 4.1), non più dedotta implicitamente da "IBAN
-// vuoto = link" com'era dal v290.6. Caso Latella/Bianconi (21/08/2026):
-// entrambi convinti di aver "solo lasciato vuoto" un campo facoltativo,
-// mentre in realtà quella era già una scelta di canale di pagamento — e
-// nessuno gliel'aveva chiesta in modo esplicito.
-// v412.3 — Nicola 26/11/2026: il link di pagamento costa a Sidera lo 0,70%
-// dell'importo (Revolut, incasso su carta). Per i relatori italiani l'IBAN e'
-// obbligatorio e il pagamento e' sempre il bonifico; il link resta solo per
-// chi e' segnato STRANIERO nel contratto o risiede all'estero (2.4 = EE).
-function linkAmmesso() {
-  return CONTRATTO_INFO.straniero || (($('f-pvr') || {}).value === 'EE');
-}
-
+// v441.5 — Nicola 30/12/2026: l'IBAN non si chiede piu' a nessuno. Il compenso si
+// paga solo col link Revolut, dove il relatore scrive da se' il proprio IBAN.
+// Vuoto se l'incarico e' gratuito: non c'e' nulla da pagare.
 function metodoPagamento() {
-  if (CONTRATTO_INFO.importo > 0 && !linkAmmesso()) return 'bonifico';
-  const el = document.querySelector('input[name="metodo_pagamento"]:checked');
-  return el ? el.value : '';
+  return CONTRATTO_INFO.importo > 0 ? 'link' : '';
 }
 
-function ibanIsRequired() {
-  // Obbligatorio SOLO se il relatore ha scelto esplicitamente "Bonifico
-  // bancario". Se sceglie "Link di pagamento" l'IBAN non serve: incassa lui
-  // stesso inserendo i propri dati (IBAN, Revolut o carta), che Sidera non
-  // vede né conserva. Se non ha ancora scelto, non è "richiesto" nel senso
-  // del campo — è la domanda 4.1 stessa a essere obbligatoria (vedi
-  // validazione step 4).
-  return metodoPagamento() === 'bonifico';
-}
-
-// v133.1 — Se l'incarico è gratuito (importo == 0), IBAN e scelta del metodo
-// di pagamento non servono: non c'è nulla da accreditare.
-function ibanIsHidden() {
-  return CONTRATTO_INFO.importo === 0 || metodoPagamento() !== 'bonifico';
-}
-
-function pmQuestionIsHidden() {
-  return CONTRATTO_INFO.importo === 0 || !linkAmmesso();
-}
-
-function onMetodoPagamentoChange() {
-  updateIbanRequiredMark();
-  clearFormMsg();
-}
-
-function updateIbanRequiredMark() {
-  const pmQ = $('pm-q1');
-  if (pmQ) pmQ.style.display = pmQuestionIsHidden() ? 'none' : '';
-
-  // v133.1/v318.5 — Nascondi/mostra l'intera riga IBAN in base a importo E
-  // alla scelta del metodo di pagamento.
-  const ibanRow = $('iban-row');
-  if (ibanRow) ibanRow.style.display = ibanIsHidden() ? 'none' : '';
-  const lead = $('step4-lead');
-  if (lead) {
-    lead.textContent = CONTRATTO_INFO.importo === 0
-      ? 'Indichi la Partita IVA se applicabile.'
-      : (!linkAmmesso()
-          ? 'Il compenso verrà accreditato con bonifico bancario: indichi il Suo IBAN e, se applicabile, la Partita IVA.'
-          : 'Indichi come preferisce ricevere il compenso e, se applicabile, la Partita IVA.');
-  }
-  // v412.4 — riquadro marca da bollo: solo per incarichi retribuiti
-  const bolloBox = $('bollo-box');
-  if (bolloBox) bolloBox.style.display = CONTRATTO_INFO.importo > 0 ? '' : 'none';
-  const mark = $('iban-req-mark');
-  if (mark) mark.style.display = ibanIsRequired() ? 'inline' : 'none';
-  const fb = $('iban-feedback');
-  if (fb && !$('f-iban').value) {
-    fb.textContent = ibanIsRequired()
-      ? (linkAmmesso()
-          ? '⚠ IBAN obbligatorio: ha scelto il pagamento tramite bonifico'
-          : '⚠ IBAN obbligatorio per l\'accredito del compenso')
-      : 'Inserisca l\'IBAN per l\'accredito del compenso';
-    fb.style.color = ibanIsRequired() ? '#dc2626' : '#94a3b8';
-  }
-}
-
-function onIbanInput() {
-  // Pulisce: uppercase + rimuove spazi mentre digita
-  const el = $('f-iban');
-  const cur = el.selectionStart;
-  const oldLen = el.value.length;
-  el.value = el.value.replace(/\s+/g, '').toUpperCase();
-  // Mantieni cursore stabile
-  el.setSelectionRange(cur - (oldLen - el.value.length), cur - (oldLen - el.value.length));
-  showIbanFeedback();
-}
-
-function onIbanBlur() {
-  showIbanFeedback();
-}
-
-function showIbanFeedback() {
-  const el = $('f-iban');
-  const fb = $('iban-feedback');
-  if (!fb) return;
-  const v = (el.value || '').trim();
-  if (!v) {
-    updateIbanRequiredMark();
-    return;
-  }
-  const r = validateIban(v);
-  if (r.ok) {
-    fb.textContent = '✓ IBAN valido';
-    fb.style.color = '#16a34a';
-  } else {
-    fb.textContent = '✗ ' + r.msg;
-    fb.style.color = '#dc2626';
+function aggiornaSezionePagamento() {
+  const pagato = CONTRATTO_INFO.importo > 0;
+  // riquadri «come ricevera' il compenso» e marca da bollo: solo incarichi retribuiti
+  for (const id of ['pm-info', 'bollo-box']) {
+    const el = $(id);
+    if (el) el.style.display = pagato ? '' : 'none';
   }
 }
 
@@ -593,7 +410,7 @@ function getCurrentSteps() {
   //                step 6 attivo solo se B o C scelta.
   // Step CDI sempre presente.
   // v140.7 — Se il contratto è gratuito (importo == 0) salto interamente lo
-  // step 4 (Dati fiscali e bancari): niente IBAN, niente P.IVA, perché senza
+  // step 4 (Dati fiscali): niente P.IVA, perché senza
   // compenso non c'è accredito né necessità di partita IVA.
   const skipStep4 = (CONTRATTO_INFO.importo === 0);
   const step4 = skipStep4 ? [] : ['4'];
@@ -617,9 +434,7 @@ function renderStep() {
 
   // v141.0 — pulisci eventuali info-box quando entro in un nuovo step
   clearFormMsg();
-  // v412.3 — la residenza (2.4) decide se il link di pagamento e' ammesso:
-  // riallinea la sezione pagamento a ogni cambio di step.
-  updateIbanRequiredMark();
+  aggiornaSezionePagamento();
 
   // Mostra solo lo step corrente
   $$('.step').forEach(el => {
@@ -1145,41 +960,10 @@ async function validateStep() {
     }
   }
 
-  // v120.5 — Validazione IBAN allo step 4
-  // v133.1 — Skip se incarico gratuito (IBAN row nascosta)
-  if (stepKey === '4' && !pmQuestionIsHidden() && !metodoPagamento()) {
-    showFormMsg('Indichi come preferisce ricevere il compenso (bonifico o link di pagamento) per procedere.', 'error');
-    return false;
-  }
-
   // v412.4 — clausola marca da bollo: va accettata per procedere
   if (stepKey === '4' && CONTRATTO_INFO.importo > 0 && $('ack-bollo') && !$('ack-bollo').checked) {
-    showFormMsg('Per procedere confermi di aver letto e accettato le clausole sulla marca da bollo e sui contributi INPS (punto 4.4).', 'error');
+    showFormMsg('Per procedere confermi di aver letto e accettato la modalità di pagamento e le clausole sulla marca da bollo e sui contributi INPS (punto 4.3).', 'error');
     return false;
-  }
-
-  if (stepKey === '4' && !ibanIsHidden()) {
-    const ibanEl = $('f-iban');
-    const v = (ibanEl.value || '').trim();
-    if (!v) {
-      if (ibanIsRequired()) {
-        showFormMsg(linkAmmesso()
-          ? 'IBAN obbligatorio: ha scelto il pagamento tramite bonifico. Inserisca l\'IBAN per procedere, oppure scelga il link di pagamento.'
-          : 'IBAN obbligatorio: il compenso viene accreditato con bonifico bancario. Inserisca l\'IBAN per procedere.', 'error');
-        ibanEl.focus();
-        return false;
-      }
-      // IBAN vuoto e non obbligatorio → ok
-    } else {
-      const r = validateIban(v);
-      if (!r.ok) {
-        showFormMsg('IBAN non valido — ' + r.msg + '. La preghiamo di verificare l\'IBAN inserito prima di procedere.', 'error');
-        ibanEl.focus();
-        return false;
-      }
-      // Normalizza nel campo (rimuove spazi, uppercase)
-      ibanEl.value = normalizeIban(v);
-    }
   }
 
   if (stepKey === '5') {
@@ -1650,8 +1434,8 @@ function renderSummary() {
     <tr><td>Cellulare / Email</td><td>${get('f-cellulare')} — ${get('f-email')}</td></tr>
     <tr><td>Azienda / Professione</td><td>${get('f-ente')} — ${get('f-qualifica')}</td></tr>
     <tr><td>PEC aziendale</td><td>${get('f-pec')}</td></tr>
-    ${ibanIsHidden() ? '' : `<tr><td>IBAN</td><td>${get('f-iban')}</td></tr>`}
-    ${ibanIsHidden() ? '' : `<tr><td>P.IVA</td><td>${get('f-partita_iva')}</td></tr>`}
+    ${CONTRATTO_INFO.importo > 0 ? `<tr><td>Pagamento</td><td>Link di pagamento Revolut, inviato all'email indicata</td></tr>
+    <tr><td>P.IVA</td><td>${get('f-partita_iva')}</td></tr>` : ''}
     <tr><td>Autorizzazione</td><td><b>${opTxt}</b></td></tr>
     <tr><td>Conflitto interesse</td><td>${cdiTxt}</td></tr>
   `;
@@ -1843,41 +1627,13 @@ async function submitForm() {
     }
   }
 
-  // v318.5 — Final check metodo di pagamento (defensive, lo step 4 dovrebbe già aver bloccato)
-  if (!pmQuestionIsHidden() && !metodoPagamento()) {
-    showFormMsg('Torni al passo 4 e indichi come preferisce ricevere il compenso.', 'error');
-    return;
-  }
-
-  // v120.5 — Final IBAN check (defensive, lo step 4 dovrebbe già aver bloccato)
-  // v133.1 — Skip se incarico gratuito (IBAN row nascosta nel form)
-  if (!ibanIsHidden()) {
-    const ibanV = ($('f-iban').value || '').trim();
-    if (!ibanV && ibanIsRequired()) {
-      showFormMsg('IBAN obbligatorio: ha scelto il pagamento tramite bonifico. Torni al passo 4 e inserisca l\'IBAN.', 'error');
-      return;
-    }
-    if (ibanV) {
-      const r = validateIban(ibanV);
-      if (!r.ok) {
-        showFormMsg('IBAN non valido — ' + r.msg + '. Torni al passo 4 per correggere prima di inviare.', 'error');
-        return;
-      }
-      $('f-iban').value = normalizeIban(ibanV);
-    }
-  } else {
-    // v318.5 — Ha scelto "link" (o l'incarico è gratuito): un IBAN digitato
-    // prima di cambiare scelta non deve restare in giro e finire inviato.
-    $('f-iban').value = '';
-  }
-
   const anag = {};
   for (const k of FIELDS) {
     const el = $('f-' + k);
     if (!el) continue;
     let v = (el.value || '').trim();
     if (k === 'nato_il') v = normalizeDateInput(v);
-    if (k === 'cf' || k === 'iban' || k === 'provincia') v = v.toUpperCase();
+    if (k === 'cf' || k === 'provincia') v = v.toUpperCase();
     // v336.7 — 'f-provincia' e' la Provincia di NASCITA: va inviata come 'pv',
     // la chiave che il PDF (ART.2, contratti_link_pdf.py) e DBDOC usano per la
     // nascita. Mandarla come 'provincia' la faceva atterrare — silenziosamente,
@@ -1892,7 +1648,7 @@ async function submitForm() {
   if ($('f-pvr')) anag.provincia = ($('f-pvr').value || '').trim().toUpperCase();
   // v357.0 — lo Stato si invia solo per la residenza estera (DBDOC.Stato)
   if (_residenzaEstera()) anag.stato = (($('f-stato') || {}).value || '').trim().toUpperCase();
-  // v318.5 — Scelta esplicita del metodo di pagamento (vuota se incarico gratuito).
+  // Metodo di pagamento: sempre il link (vuoto se incarico gratuito).
   anag.metodo_pagamento = metodoPagamento();
 
   // v289.9 — Controllo finale sul curriculum (difensivo: lo step 'cv'

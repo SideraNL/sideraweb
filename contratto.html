@@ -71,7 +71,7 @@
     </div>
 
     <!-- v288.0 — Informativa privacy al punto di raccolta (art. 13 GDPR).
-         Prima di questa versione i dati (CF, IBAN, residenza) venivano chiesti
+         Prima di questa versione i dati (CF, residenza) venivano chiesti
          qui e l'informativa arrivava solo dopo, dentro il contratto da firmare:
          cioè a raccolta già avvenuta. -->
     <details class="privacy-box">
@@ -80,7 +80,7 @@
         <p><b>Titolare del trattamento:</b> Sidera S.r.l., Vicolo Tonale 4, 25032 Chiari (BS),
           P.IVA 02893270120 — <a href="mailto:direzione@sideraweb.it">direzione@sideraweb.it</a>.</p>
         <p><b>Finalità e base giuridica.</b> I dati che inserisce in questo modulo — anagrafica,
-          residenza e recapiti, dati professionali, codice fiscale, IBAN ed eventuale partita IVA —
+          residenza e recapiti, dati professionali, codice fiscale ed eventuale partita IVA —
           servono a predisporre il contratto di incarico e a darvi esecuzione: liquidazione del
           compenso, adempimenti fiscali e previdenziali, e documentazione dei requisiti dei docenti
           richiesta dall'accreditamento ECM. Il trattamento si fonda sull'esecuzione del contratto e
@@ -117,9 +117,9 @@
           elettronica (<b>iLovePDF</b>, Spagna) e i sistemi che ospitano i moduli online hanno invece
           sede <b>nell'Unione europea</b>; i loro fornitori possono a loro volta avvalersi di
           sub-responsabili in Paesi terzi, anch'essi coperti da clausole contrattuali tipo.</p>
-        <p><b>Il Suo IBAN.</b> Nel contratto che riceverà per la firma l'IBAN compare in forma
-          parziale (solo le ultime quattro cifre): il dato completo resta negli archivi del Titolare
-          ed è usato unicamente per l'accredito del compenso.</p>
+        <p><b>Il Suo IBAN.</b> Sidera non raccoglie l'IBAN dei relatori. Per il pagamento comunica a
+          Revolut nome, importo e causale; l'IBAN lo inserisce Lei direttamente sulla pagina di
+          Revolut, che lo tratta come autonomo titolare.</p>
         <p><b>Per quanto tempo.</b> Conserviamo per 5 anni la documentazione ECM (dall'evento) e la Sua
           scheda (dall'ultima collaborazione); per 10 anni contratto, notule e pagamenti, per obbligo
           di legge e tutela dei diritti. Alla scadenza i dati sono cancellati, salvo controlli o
@@ -331,35 +331,21 @@
     <!-- ───────── STEP 4: Dati fiscali ───────── -->
     <div class="card step" data-step="4" style="display:none">
       <div class="card-icon">Passo 4</div>
-      <h2><span class="pn">4.</span>Dati fiscali e bancari</h2>
-      <p class="lead" id="step4-lead">Indichi come preferisce ricevere il compenso e, se applicabile, la Partita IVA.</p>
+      <h2><span class="pn">4.</span>Dati fiscali</h2>
+      <p class="lead" id="step4-lead">Indichi, se applicabile, la Partita IVA.</p>
 
-      <!-- v318.5 — Scelta esplicita del metodo di pagamento (prima era implicita:
-           IBAN vuoto = link, senza che il relatore lo scegliesse consapevolmente —
-           caso Latella/Bianconi 21/08/2026). -->
-      <div class="a3-q" id="pm-q1">
-        <div class="a3-dom"><span class="pn">4.1</span>Come preferisce ricevere il compenso? <span style="color:#dc2626">*</span></div>
-        <div class="a3-note">Con il bonifico Sidera accredita direttamente sul Suo IBAN. Con il link di pagamento riceverà un'email con cui incassare inserendo Lei stesso i dati per l'accredito (IBAN, Revolut o carta): Sidera non li vede né li conserva.</div>
-        <div class="a3-scelte a3-col">
-          <label class="a3-opt"><input type="radio" name="metodo_pagamento" value="bonifico" onchange="onMetodoPagamentoChange()"><span><b>Bonifico bancario</b> sul Suo IBAN</span></label>
-          <label class="a3-opt"><input type="radio" name="metodo_pagamento" value="link" onchange="onMetodoPagamentoChange()"><span><b>Link di pagamento</b> — non comunico l'IBAN, incasso tramite il link di pagamento che verrà inviato da Sidera</span></label>
-        </div>
+      <!-- v441.5 — Nicola 30/12/2026: l'IBAN non si chiede piu'. Unica via il link di
+           pagamento Revolut, dove il relatore inserisce da se' il proprio IBAN. -->
+      <div class="a3-q" id="pm-info" style="display:none;margin-bottom:16px">
+        <div class="a3-dom"><span class="pn">4.1</span>Come riceverà il compenso</div>
+        <div class="a3-note" style="margin-bottom:0">Sidera <b>non Le chiede l'IBAN</b>. Al momento del pagamento riceverà,
+          all'email indicata in questo modulo, un <b>link di Revolut</b> su cui inserire Lei stesso l'IBAN del
+          conto a Lei intestato.</div>
       </div>
 
       <div class="grid">
-        <div class="field full" id="iban-row" style="display:none">
-          <label><span class="pn">4.2</span>IBAN <span id="iban-req-mark" style="color:#dc2626;display:none">*</span></label>
-          <input id="f-iban" maxlength="34" style="text-transform:uppercase"
-                 oninput="onIbanInput()" onblur="onIbanBlur()">
-          <div id="iban-feedback" class="hint" style="margin-top:5px">Inserisca l'IBAN per l'accredito del compenso</div>
-          <!-- v288.0 — richiamo dell'informativa nel punto in cui il dato più
-               sensibile viene effettivamente chiesto. -->
-          <div class="hint" style="margin-top:7px;color:#475569">🔒 L'IBAN è usato solo per
-            l'accredito del compenso. Nel contratto che riceverà per la firma comparirà in forma
-            parziale (ultime quattro cifre); il dato completo resta negli archivi di Sidera.</div>
-        </div>
         <div class="field full">
-          <label><span class="pn">4.3</span>Partita IVA <small style="color:#94a3b8">(facoltativa)</small></label>
+          <label><span class="pn">4.2</span>Partita IVA <small style="color:#94a3b8">(facoltativa)</small></label>
           <input id="f-partita_iva" maxlength="11">
         </div>
       </div>
@@ -369,7 +355,7 @@
            trattenendone il costo. La stessa clausola sta nel contratto PDF
            (ART. 1 TER) con una firma dedicata. Solo per incarichi retribuiti. -->
       <div id="bollo-box" style="display:none;margin-top:18px;border:2px solid #ea580c;background:#fff7ed;border-radius:8px;padding:14px 16px">
-        <div style="font-weight:700;color:#9a3412;font-size:15px;margin-bottom:6px"><span class="pn">4.4</span>Marca da bollo e contributi INPS</div>
+        <div style="font-weight:700;color:#9a3412;font-size:15px;margin-bottom:6px"><span class="pn">4.3</span>Marca da bollo e contributi INPS</div>
         <div style="color:#431407;font-size:14px;line-height:1.5">
           <b>Marca da bollo.</b> Sulla notula di importo superiore a 77,47 € non soggetta a IVA va apposta una marca da bollo da <b>2,00 €</b>.
           <ul style="margin:8px 0 8px 18px;padding:0">
@@ -382,7 +368,7 @@
         </div>
         <div class="accept-box" style="margin-top:10px">
           <input type="checkbox" id="ack-bollo">
-          <label for="ack-bollo"><b>Dichiaro</b> di aver letto e di accettare le clausole sulla marca da bollo della notula e sui contributi INPS.</label>
+          <label for="ack-bollo"><b>Dichiaro</b> di aver letto e di accettare la modalità di pagamento (punto 4.1) e le clausole sulla marca da bollo della notula e sui contributi INPS.</label>
         </div>
       </div>
     </div>
@@ -861,7 +847,7 @@
   </div>
 </div>
 
-<script src="js/contratto-form.js?v=438.3"></script>
+<script src="js/contratto-form.js?v=441.5"></script>
 <script src="js/contratto-azienda.js?v=411.2"></script>
 <script src="js/contratto-residenza.js?v=394.8"></script>
 <script src="js/contratto-ente.js?v=400.1"></script>
