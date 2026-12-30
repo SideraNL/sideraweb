@@ -45,6 +45,20 @@
     }
   </style>
   <!-- /NATALE 2026 -->
+  <!-- AVVISO DATI 2024: finestra e link in fondo fino al 15/01/2027 compreso, poi spariscono da soli.
+       Per toglierlo del tutto: eliminare i blocchi AVVISO DATI 2024 -->
+  <style>
+    .avviso-dati { width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 0; border: 0; border-top: 6px solid var(--star); border-radius: var(--radius); background: var(--white); color: var(--text); box-shadow: 0 24px 70px rgba(5,10,30,0.45); font-size: 16px; line-height: 1.55; }
+    .avviso-dati::backdrop { background: rgba(5,10,30,0.62); }
+    .avviso-dati > div { padding: 26px 30px 28px; }
+    .avviso-dati h2 { margin: 0 0 14px; font-size: 23px; line-height: 1.25; color: var(--ink); }
+    .avviso-dati p { margin: 0 0 12px; }
+    .avviso-dati a { color: var(--navy); }
+    .avviso-dati .fare { padding: 12px 16px; border-radius: 10px; background: var(--ground); border: 1px solid var(--line); }
+    .avviso-dati button { margin-top: 8px; cursor: pointer; }
+    @media (max-width: 600px) { .avviso-dati { font-size: 15px; } .avviso-dati > div { padding: 20px 20px 22px; } .avviso-dati h2 { font-size: 20px; } .avviso-dati > div { padding-bottom: 0; } .avviso-dati button { width: 100%; position: sticky; bottom: 14px; margin-bottom: 16px; box-shadow: 0 0 0 16px var(--white); } }
+  </style>
+  <!-- /AVVISO DATI 2024 -->
 </head>
 <body>
   <div class="top hero">
@@ -98,6 +112,7 @@
           <a href="privacy.html">Privacy</a>
           <a href="codice-etico.html">Codice etico</a>
           <a href="segnalazioni.html">Segnalazioni</a>
+          <a href="#avviso-dati" id="avviso-dati-link" hidden>Avviso sui dati</a><!-- AVVISO DATI 2024 -->
         </span>
       </div>
     </footer>
@@ -115,5 +130,31 @@
     })();
   </script>
   <!-- /NATALE 2026 -->
+  <!-- AVVISO DATI 2024 -->
+  <dialog class="avviso-dati" id="avviso-dati" aria-labelledby="avviso-dati-titolo">
+    <div>
+      <h2 id="avviso-dati-titolo">Avviso a chi ha partecipato ai nostri corsi nel 2024</h2>
+      <p>Un fornitore esterno (Formfacade), utilizzato da Sidera per le iscrizioni online e i test ECM dei corsi svolti nel <strong>2024</strong>, ha subito un attacco informatico il 25 e 26 dicembre 2026. I sistemi informatici di Sidera non sono stati coinvolti.</p>
+      <p>Potrebbero essere stati letti <strong>nome, cognome e indirizzo e-mail</strong>.</p>
+      <p class="fare"><strong>Presti attenzione</strong> alle e-mail inattese, anche se sembrano inviate da Sidera, che chiedono password, codici, dati di carte di credito o pagamenti: non risponda e non comunichi nulla.<br><strong>Sidera non chiede mai via e-mail password, IBAN, dati di carte di credito o dati sanitari.</strong></p>
+      <p>Sidera ha notificato l'accaduto al Garante per la protezione dei dati personali e sta seguendo con il fornitore la cancellazione definitiva dei dati.</p>
+      <p>Per informazioni: <a href="mailto:direzione@sideraweb.it">direzione@sideraweb.it</a></p>
+      <button class="btn btn-navy" type="button" id="avviso-dati-ok">Ho capito</button>
+    </div>
+  </dialog>
+  <script>
+    (function () {
+      var d = document.getElementById('avviso-dati'), l = document.getElementById('avviso-dati-link'), K = 'sidera_avviso_dati_2024';
+      if (new Date() >= new Date('2027-01-16T00:00:00+01:00') || !d.showModal) return;
+      function apri() { d.showModal(); d.scrollTop = 0; }
+      l.hidden = false;
+      l.addEventListener('click', function (e) { e.preventDefault(); apri(); });
+      document.getElementById('avviso-dati-ok').addEventListener('click', function () { d.close(); });
+      d.addEventListener('close', function () { try { localStorage.setItem(K, '1'); } catch (e) {} });
+      var visto = false; try { visto = localStorage.getItem(K) === '1'; } catch (e) {}
+      if (!visto) apri();
+    })();
+  </script>
+  <!-- /AVVISO DATI 2024 -->
 </body>
 </html>
